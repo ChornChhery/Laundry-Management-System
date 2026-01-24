@@ -37,6 +37,25 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
 $stmt->execute([$username]);
 $user = $stmt->fetch();
 
+// Auto-update expired bookings
+$stmt = $pdo->prepare(
+    "UPDATE bookings b
+    JOIN washing_machines w ON b.machine_name = w.machine_name
+    SET b.usage_status = CASE
+            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            THEN 'ไม่เสร็จ'
+            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
+            THEN 'เสร็จสิ้น'
+        END,
+        w.status = 'ว่าง'
+    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+    AND (
+        (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+        OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+    )"
+);
+$stmt->execute();
+
 ?>
 
 <!DOCTYPE html>
@@ -156,8 +175,8 @@ $user = $stmt->fetch();
             const bookings = Array.from(bookingGrid.children);
             
             bookings.sort((a, b) => {
-                const dateA = new Date(a.querySelector('.booking-info p').textContent);
-                const dateB = new Date(b.querySelector('.booking-info p').textContent);
+                const dateA = new Date(a.querySelector('.booking-date').getAttribute('data-booking-time'));
+                const dateB = new Date(b.querySelector('.booking-date').getAttribute('data-booking-time'));
                 return order === 'asc' ? dateA - dateB : dateB - dateA;
             });
 

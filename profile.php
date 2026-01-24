@@ -85,8 +85,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Handle username update
         if ($new_username !== $username) {
+            // Check if new username already exists
+            $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND username != ?");
+            $checkStmt->execute([$new_username, $username]);
+            if ($checkStmt->fetchColumn() > 0) {
+                throw new Exception("Username already exists!");
+            }
+            
             $stmt = $pdo->prepare("UPDATE users SET username = ? WHERE username = ?");
             $stmt->execute([$new_username, $username]);
+            
+            // Update bookings table as well
+            $stmt = $pdo->prepare("UPDATE bookings SET username = ? WHERE username = ?");
+            $stmt->execute([$new_username, $username]);
+            
             $_SESSION['username'] = $new_username;
         }
         

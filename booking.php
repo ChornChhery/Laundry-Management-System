@@ -118,23 +118,23 @@ if ($machine_name) {
 }
 
 // Auto-update expired bookings
-// $stmt = $pdo->prepare("
-//     UPDATE bookings b
-//     JOIN washing_machines w ON b.machine_name = w.machine_name
-//     SET b.usage_status = CASE
-//             WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
-//             THEN 'ไม่เสร็จ'
-//             WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
-//             THEN 'เสร็จสิ้น'
-//         END,
-//         w.status = 'ว่าง'
-//     WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-//     AND (
-//         (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-//         OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
-//     )
-// ");
-// $stmt->execute();
+$stmt = $pdo->prepare(
+    "UPDATE bookings b
+    JOIN washing_machines w ON b.machine_name = w.machine_name
+    SET b.usage_status = CASE
+            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            THEN 'ไม่เสร็จ'
+            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
+            THEN 'เสร็จสิ้น'
+        END,
+        w.status = 'ว่าง'
+    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+    AND (
+        (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+        OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+    )"
+);
+$stmt->execute();
 
 // Get user profile
 $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
@@ -160,8 +160,8 @@ $user = $stmt->fetch();
         </div>
         <nav class="nav-menu">
             <a href="dashboard.php">Home</a>
-            <a href="#about">About Us</a>
-            <a href="#contact">Contact Us</a>
+            <a href="about.php">About Us</a>
+            <a href="about.php">Contact Us</a>
             <a href="history.php">History</a>
         </nav>
         <div class="profile-section">
@@ -177,6 +177,18 @@ $user = $stmt->fetch();
     
     <div class="booking-container">
         <?php if ($machine): ?>
+            <?php 
+            // If machine is in use by the current user, redirect to machine_status.php
+            if ($machine['usage_status'] === 'กำลังทำงาน' && $machine['booking_username'] === $_SESSION['username']) {
+                header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
+                exit();
+            }
+            // If machine is waiting to start by the current user, redirect to machine_status.php
+            if ($machine['usage_status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] === $_SESSION['username']) {
+                header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
+                exit();
+            }
+            ?>
             <div class="machine-details">
                 <div class="machine-image">
                     <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>">
@@ -210,11 +222,53 @@ $user = $stmt->fetch();
                     <?php elseif ($machine['usage_status'] === 'กำลังทำงาน'): ?>
                         <div class="machine-timer">
                             <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <?php 
-                                $minutes = floor($machine['remaining_minutes']);
-                                echo sprintf('%2d', $minutes);
-                            ?>  นาที</p>
+                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"></span></p>
                         </div>
+                        <script>
+                            // Initialize timer with server data
+                            const initialRemainingSeconds = <?php 
+                                if ($machine['usage_status'] === 'กำลังทำงาน' && isset($machine['end_timestamp'])) {
+                                    $currentTime = time();
+                                    $remaining = max(0, $machine['end_timestamp'] - $currentTime);
+                                    echo $remaining;
+                                } else {
+                                    echo 0;
+                                }
+                            ?>;
+                            
+                            // Format time as MM:SS
+                            function formatTime(seconds) {
+                                const mins = Math.floor(Math.abs(seconds) / 60);
+                                const secs = Math.abs(seconds) % 60;
+                                return `${mins.toString().padStart(2, '0')} : ${secs.toString().padStart(2, '0')} นาที`;
+                            }
+                            
+                            // Update the display immediately
+                            const timerDisplay = document.getElementById('remainingTime');
+                            if (timerDisplay) {
+                                timerDisplay.textContent = formatTime(initialRemainingSeconds);
+                            }
+                            
+                            // Start countdown
+                            if (initialRemainingSeconds > 0) {
+                                let timeLeft = initialRemainingSeconds;
+                                const timerInterval = setInterval(() => {
+                                    timeLeft--;
+                                    
+                                    if (timeLeft >= 0) {
+                                        const newText = formatTime(timeLeft);
+                                        if (timerDisplay.textContent !== newText) {
+                                            timerDisplay.textContent = newText;
+                                        }
+                                    } else {
+                                        clearInterval(timerInterval);
+                                        timerDisplay.textContent = formatTime(0);
+                                        // Optionally refresh the page to update status
+                                        setTimeout(() => location.reload(), 2000);
+                                    }
+                                }, 1000);
+                            }
+                        </script>
                     <?php else: ?>
                         <div class="machine-timer">
                             <p class="status-text"><?php echo $machine['status']; ?></p>
@@ -257,7 +311,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('remainingBookingTime')) {
         startBookingWindowTimer(<?php echo $machine['booking_timestamp'] ?? '0'; ?>);
     }
-    setInterval(checkMachineStatus, 30000);
+    
+    // Skip startWashingCountdown if machine is in use and timer is already handled by inline script
+    // The inline script handles the timer for 'กำลังทำงาน' status
+    if (document.getElementById('remainingTime') && '<?php echo $machine['usage_status']; ?>' !== 'กำลังทำงาน') {
+        startWashingCountdown();
+    }
+    
+    setInterval(checkMachineStatus, 30000); // Check status every 30 seconds to reduce server load
 });
 
 function confirmBooking(machineName) {
@@ -387,33 +448,86 @@ function startBookingWindowTimer(startTime) {
     const interval = setInterval(() => {
         const currentTime = Math.floor(Date.now() / 1000);
         const timeLeft = Math.max(endTime - currentTime, 0);
-        const minutes = Math.floor(timeLeft / 60); // Show only minutes
-        timerDisplay.textContent = `เหลือเวลา: ${minutes} นาที`;
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        
+        if (timeLeft > 0) {
+            const newText = `เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            if (timerDisplay.textContent !== newText) {
+                timerDisplay.textContent = newText;
+            }
+        } else {
+            const newText = `เหลือเวลา: 00 : 00 นาที`;
+            if (timerDisplay.textContent !== newText) {
+                timerDisplay.textContent = newText;
+            }
+        }
 
         if (timeLeft <= 0) {
             clearInterval(interval);
-            timerDisplay.textContent = `เหลือเวลา: 0 นาที`;
         }
     }, 1000);
 }
 
 function checkMachineStatus() {
     const machineId = '<?php echo $machine['machine_name']; ?>';
-    fetch('booking.php', {
+    fetch('machine_status.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: new URLSearchParams({
-            'action': 'check_status',
+            'action': 'get_status',
             'machine_name': machineId
         })
     })
     .then(response => response.json())
     .then(data => {
-        // No UI update needed; status handled on page load
+        // Update the display immediately if status has changed
+        const statusTextElement = document.querySelector('.status-text');
+        
+        if (statusTextElement && data.status) {
+            // If status has changed, update the UI immediately
+            if (statusTextElement.textContent !== data.status) {
+                statusTextElement.textContent = data.status;
+                
+                // If machine became available, refresh the whole page to show booking option
+                if (data.status === 'ว่าง') {
+                    window.location.reload();
+                }
+            }
+        }
     })
     .catch(error => console.error('Error:', error));
+}
+
+// Function to start washing countdown for in-use machines
+function startWashingCountdown() {
+    const endTime = <?php echo $machine['end_timestamp'] ?? 0; ?>;
+    const timerDisplay = document.getElementById('remainingTime');
+    if (!timerDisplay || endTime === 0) return;
+
+    const washingInterval = setInterval(() => {
+        const currentTime = Math.floor(Date.now() / 1000);
+        const timeLeft = Math.max(endTime - currentTime, 0);
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        
+        if (timeLeft > 0) {
+            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            if (timerDisplay.textContent !== newText) {
+                timerDisplay.textContent = newText;
+            }
+        } else {
+            const newText = `00 : 00 นาที`;
+            if (timerDisplay.textContent !== newText) {
+                timerDisplay.textContent = newText;
+            }
+            clearInterval(washingInterval);
+            // Refresh page to show updated status
+            location.reload();
+        }
+    }, 1000);
 }
 </script>
 </body>
