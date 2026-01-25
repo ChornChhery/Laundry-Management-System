@@ -110,12 +110,18 @@ if ($machine_name) {
         JOIN machine_types m ON w.serial_number = m.serial_number
         LEFT JOIN bookings b ON w.machine_name = b.machine_name 
             AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-        WHERE w.machine_name = ?
+        WHERE w.machine_name = ? AND w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
         ORDER BY b.booking_date DESC 
         LIMIT 1
     ");
     $stmt->execute([$machine_name]);
     $machine = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    // Redirect if machine is deleted or not found
+    if (!$machine) {
+        header("Location: dashboard.php");
+        exit();
+    }
 }
 
 // Auto-update expired bookings

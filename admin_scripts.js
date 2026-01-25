@@ -542,3 +542,39 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('applyFilters').click();
     });
 });
+
+// Delete machine function
+function deleteMachine(machineName) {
+    if (confirm(`Are you sure you want to delete "${machineName}"? This machine will be hidden from the UI but the record will remain in the database.`)) {
+        fetch('admin.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: `action=delete_machine&machine_name=${encodeURIComponent(machineName)}`
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Response data:', data);
+            if (data.success) {
+                alert('Machine deleted successfully! It will be hidden from the UI.');
+                // Add a small delay before reload to ensure database update
+                setTimeout(() => {
+                    location.reload();
+                }, 500);
+            } else {
+                alert('Error: ' + (data.error || 'Failed to delete machine'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to delete machine: ' + error.message);
+        });
+    }
+}

@@ -11,28 +11,36 @@ if (!isset($_SESSION['username'])) {
 $isAdmin = ($_SESSION['username'] === 'admin@jamoon');
 
 // Handle POST requests for admin actions
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
+    
+    // Check if user is admin
+    if (!$isAdmin) {
+        echo json_encode(['success' => false, 'error' => 'Unauthorized: Admin access required']);
+        exit;
+    }
     
     if (isset($_POST['action'])) {
         try {
             switch ($_POST['action']) {
                 case 'delete':
-                    $pdo->beginTransaction();
-                    
-                    $stmt = $pdo->prepare("SELECT machine_images FROM washing_machines WHERE machine_name = ?");
-                    $stmt->execute([$_POST['machine_name']]);
-                    $imagePath = $stmt->fetchColumn();
-                    
-                    $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
-                    $stmt->execute([$_POST['machine_name']]);
-                    
-                    if ($imagePath && file_exists($imagePath)) {
-                        unlink($imagePath);
+                    if (!isset($_POST['machine_name']) || empty($_POST['machine_name'])) {
+                        echo json_encode(['success' => false, 'error' => 'Machine name is required']);
+                        exit;
                     }
                     
-                    $pdo->commit();
-                    echo json_encode(['success' => true]);
+                    $pdo->beginTransaction();
+                    
+                    $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
+                    $result = $stmt->execute([$_POST['machine_name']]);
+                    
+                    if ($result) {
+                        $pdo->commit();
+                        echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
+                    } else {
+                        $pdo->rollBack();
+                        echo json_encode(['success' => false, 'error' => 'Failed to update machine status']);
+                    }
                     exit;
                     
                 case 'toggle_status':
@@ -176,6 +184,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin) {
                         throw new Exception('Failed to upload image');
                     }
                     exit;
+                    
+                default:
+                    echo json_encode(['success' => false, 'error' => 'Unknown action: ' . $_POST['action']]);
+                    exit;
             }
         } catch (Exception $e) {
             if (isset($pdo) && $pdo->inTransaction()) {
@@ -184,6 +196,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin) {
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
             exit;
         }
+    } else {
+        echo json_encode(['success' => false, 'error' => 'No action specified']);
+        exit;
     }
 }
 
@@ -221,8 +236,14 @@ if (isset($_GET['get_machine']) && $isAdmin) {
 
 // Fetch machines
 try {
+    // Debug: Check all statuses in database
+    $debugStmt = $pdo->prepare("SELECT DISTINCT status, HEX(status) as status_hex FROM washing_machines");
+    $debugStmt->execute();
+    $allStatuses = $debugStmt->fetchAll(PDO::FETCH_ASSOC);
+    // This is just for debugging, we'll log it if needed
+    
     if ($isAdmin) {
-        // Admin: Show all machines including inactive ones
+        // Admin: Show all active machines (excluding deleted ones and empty statuses)
         $stmt = $pdo->prepare("SELECT 
             w.*, 
             m.capacity,
@@ -233,9 +254,11 @@ try {
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
         LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
+        WHERE w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
         ORDER BY w.status = 'ว่าง' DESC, w.machine_name ASC");
+        $stmt->execute();
     } else {
-        // User: Show only active machines
+        // User: Show only active machines (excluding deleted ones and empty statuses)
         $stmt = $pdo->prepare("SELECT 
             w.*, 
             m.capacity,
@@ -246,10 +269,10 @@ try {
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
         LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
-        WHERE w.status != 'ไม่ใช้งาน'
+        WHERE w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
         ORDER BY w.status = 'ว่าง' DESC, m.capacity ASC");
+        $stmt->execute();
     }
-    $stmt->execute();
     $machines = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     $machines = [];
@@ -1642,7 +1665,8 @@ $stmt->execute();
         }
 
         function deleteMachine(machineName) {
-            if (confirm('Are you sure you want to delete this machine? This action cannot be undone.')) {
+            if (confirm('Are you sure you want to delete this machine? This machine will be hidden from the UI but the record will remain in the database.')) {
+                console.log('Deleting machine:', machineName);
                 fetch('dashboard.php', {
                     method: 'POST',
                     headers: {
@@ -1650,11 +1674,30 @@ $stmt->execute();
                     },
                     body: `action=delete&machine_name=${encodeURIComponent(machineName)}`
                 })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
                     }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Delete response:', data);
+                    if (data.success) {
+                        console.log('About to show alert and reload page...');
+                        alert('Machine deleted successfully!');
+                        console.log('Alert dismissed, reloading page now...');
+                        console.log('Calling location.reload()');
+                        location.reload();
+                        console.log('After location.reload() call');
+                    } else {
+                        alert('Error: ' + (data.error || 'Failed to delete machine'));
+                        console.error('Delete error:', data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    alert('Failed to delete machine: ' + error.message);
                 });
             }
         }

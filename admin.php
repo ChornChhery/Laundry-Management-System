@@ -12,6 +12,28 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] !== 'admin@jamoon') {
     exit();
 }
 
+// Handle machine deletion
+if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
+    header('Content-Type: application/json');
+    try {
+        $machineName = $_POST['machine_name'] ?? null;
+        if (!$machineName) {
+            echo json_encode(['success' => false, 'error' => 'Machine name required']);
+            exit;
+        }
+        
+        // Soft delete: update status to 'ไม่ใช้งาน' to hide from UI but keep in database
+        $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
+        $stmt->execute([$machineName]);
+        
+        echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
+        exit;
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        exit;
+    }
+}
+
 // Handle AJAX request for filtered report data
 if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     $timeFilter = $_POST['timeFilter'] ?? 'all';
@@ -274,6 +296,9 @@ $stmt->execute();
                         <p><span>Total Bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
                         <p><span>Revenue</span> <strong>฿<?php echo number_format($machine['total_revenue']); ?></strong></p>
                         <p><span>Today's Usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
+                    </div>
+                    <div class="card-actions">
+                        <button onclick="deleteMachine('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" class="delete-btn">Delete Machine</button>
                     </div>
                 </div>
                 <?php endif; ?>
