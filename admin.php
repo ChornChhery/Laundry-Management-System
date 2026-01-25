@@ -1,4 +1,3 @@
-<!-- FILE 1: admin.php -->
 <?php
 session_start();
 require_once("connectDB.php");
@@ -39,7 +38,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     $timeFilter = $_POST['timeFilter'] ?? 'all';
     $userFilter = $_POST['userFilter'] ?? 'all';
     
-    $whereConditions = ["w.status != 'ไม่ใช้งาน'"];
+    $whereConditions = ["w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL"];
     
     switch ($timeFilter) {
         case 'today':
@@ -106,6 +105,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             $userRevenue[$username][$date] = ($userRevenue[$username][$date] ?? 0) + $row['revenue'];
         }
         
+        // Sort dates in ascending order for proper chart display
+        sort($dates);
+        
         foreach ($userBookings as $username => $bookings) {
             foreach ($dates as $date) {
                 if (!isset($userBookings[$username][$date])) {
@@ -132,10 +134,16 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             $revenue[] = $row['revenue'];
         }
         
+        // Sort dates in ascending order for proper chart display
+        $dateBookingsPairs = array_combine($dates, $bookings);
+        $dateRevenuesPairs = array_combine($dates, $revenue);
+        ksort($dateBookingsPairs);
+        ksort($dateRevenuesPairs);
+        
         $chartData = [
-            'dates' => $dates,
-            'bookings' => $bookings,
-            'revenue' => $revenue
+            'dates' => array_keys($dateBookingsPairs),
+            'bookings' => array_values($dateBookingsPairs),
+            'revenue' => array_values($dateRevenuesPairs)
         ];
     }
     

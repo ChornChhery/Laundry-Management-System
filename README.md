@@ -9,6 +9,18 @@ Developed using PHP and MySQL, the project focuses on solving real operational p
 Originally created as a junior-year university project, Jamoon Laundry goes beyond an academic assignment. It represents a practical solution, a skill-building exercise before internship, and a foundation for a scalable system with potential for future real-world and business application.
 > **Live Demo**: Access the system at `http://localhost/Laundry-Management-System`
 
+## 🌐 Live Deployment
+
+**Website is deployed and publicly accessible at:** https://jamoon.free.nf/
+
+Hosted on **InfinityFree** hosting platform - a free web hosting service.
+
+**Deployment Details**:
+- **Platform**: InfinityFree (free hosting)
+- **Domain**: jamoon.free.nf
+- **Status**: ✅ Live and operational
+- **Accessibility**: Public access available 24/7
+
 ## ✨ Key Features
 
 ### 👤 User Features
