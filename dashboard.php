@@ -40,7 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdmin) {
                     $stmt->execute([$_POST['machine_name']]);
                     $currentStatus = $stmt->fetchColumn();
                     
-                    $newStatus = ($currentStatus === 'ว่าง') ? 'กำลังใช้งาน' : 'ว่าง';
+                    // Check if status is provided in POST, otherwise toggle between available and in use
+                    if (isset($_POST['new_status'])) {
+                        $newStatus = $_POST['new_status'];
+                    } else {
+                        // Default toggle behavior for backward compatibility
+                        $newStatus = ($currentStatus === 'ว่าง') ? 'กำลังใช้งาน' : 'ว่าง';
+                    }
                     
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = ? WHERE machine_name = ?");
                     $stmt->execute([$newStatus, $_POST['machine_name']]);
@@ -221,9 +227,12 @@ try {
             w.*, 
             m.capacity,
             m.price_per_use,
-            m.washing_time
+            m.washing_time,
+            b.start_time,
+            b.end_time
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
         ORDER BY w.status = 'ว่าง' DESC, w.machine_name ASC");
     } else {
         // User: Show only active machines
@@ -231,9 +240,12 @@ try {
             w.*, 
             m.capacity,
             m.price_per_use,
-            m.washing_time
+            m.washing_time,
+            b.start_time,
+            b.end_time
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
         WHERE w.status != 'ไม่ใช้งาน'
         ORDER BY w.status = 'ว่าง' DESC, m.capacity ASC");
     }
@@ -1008,6 +1020,28 @@ $stmt->execute();
             border-radius: 8px;
         }
 
+        .machine-timer-display {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .timer-label {
+            font-size: 12px;
+            color: #666;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .timer-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #e74c3c;
+            display: block;
+        }
+
         .modal-buttons {
             display: flex;
             justify-content: flex-end;
@@ -1125,7 +1159,7 @@ $stmt->execute();
                     
                     <div class="admin-controls">
                         <button onclick="editMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button edit-btn">Edit</button>
-                        <button onclick="toggleMachineStatus('<?php echo $machine['machine_name']; ?>')" class="admin-button status-btn">Change Status</button>
+                        <button onclick="showStatusChangeModal('<?php echo addslashes($machine['machine_name']); ?>', '<?php echo $machine['status']; ?>')" class="admin-button status-btn">Change Status</button>
                         <button onclick="deleteMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button delete-btn">Delete</button>
                     </div>
 
@@ -1133,6 +1167,27 @@ $stmt->execute();
                 <?php endforeach; ?>
             </div>
 
+            <!-- Change Status Modal -->
+            <div id="statusChangeModal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeStatusChangeModal()">×</span>
+                    <h2>Change Machine Status</h2>
+                    <div class="form-group">
+                        <label for="statusSelect">Select New Status:</label>
+                        <select id="statusSelect" name="statusSelect" class="custom-select">
+                            <option value="ว่าง">Available</option>
+                            <option value="กำลังใช้งาน">In Use</option>
+                            <option value="ไม่ใช้งาน">Out of Service/Broken</option>
+                        </select>
+                    </div>
+                    <input type="hidden" id="currentMachineName" name="currentMachineName" value="">
+                    <div class="modal-buttons">
+                        <button type="button" class="cancel-btn" onclick="closeStatusChangeModal()">Cancel</button>
+                        <button type="button" class="submit-btn" onclick="confirmStatusChange()">Confirm</button>
+                    </div>
+                </div>
+            </div>
+            
             <!-- Add Machine Modal -->
             <div id="addMachineModal" class="modal">
                 <div class="modal-content">
@@ -1280,10 +1335,10 @@ $stmt->execute();
                     Available
                     <span class="count" id="countAvailable"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'ว่าง')); ?></span>
                 </button>
-                <button class="filter-button" data-filter="กำลังใช้งาน" onclick="filterMachines('กำลังใช้งาน')">
+                <button class="filter-button" data-filter="in-use" onclick="filterMachines('in-use')">
                     <i class="material-icons">hourglass_empty</i>
                     In Use
-                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'กำลังใช้งาน')); ?></span>
+                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'กำลังทำงาน' || $m['status'] === 'รอเริ่มทำงาน')); ?></span>
                 </button>
             </div>
 
@@ -1315,9 +1370,25 @@ $stmt->execute();
                      data-time="<?php echo $machine['washing_time']; ?>"
                      data-name="<?php echo strtolower($machine['machine_name']); ?>">
                     <a href="booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>" class="machine-link">
-                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : 'status-in-use'; ?>">
+                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : ($machine['status'] === 'ไม่ใช้งาน' ? 'status-out-of-service' : 'status-in-use'); ?>">
                             <?php echo $machine['status']; ?>
                         </p>
+                        <?php if ($machine['status'] === 'กำลังทำงาน' || $machine['status'] === 'รอเริ่มทำงาน'): ?>
+                        <div class="machine-timer-display">
+                            <span class="timer-label"><?php echo $machine['status'] === 'กำลังทำงาน' ? 'Ends in:' : 'Starts in:'; ?></span>
+                            <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
+                        </div>
+                        <script>
+                            // Initialize timer for this machine based on status
+                            document.addEventListener('DOMContentLoaded', function() {
+                                <?php if ($machine['status'] === 'กำลังทำงาน' && !empty($machine['end_time'])): ?>
+                                    updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
+                                <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && !empty($machine['start_time'])): ?>
+                                    updateReservationTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['start_time']; ?>').getTime());
+                                <?php endif; ?>
+                            });
+                        </script>
+                        <?php endif; ?>
                         <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
                         <h3><?php echo $machine['machine_name']; ?></h3>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">scale</i> Capacity: <?php echo $machine['capacity']; ?> kg</p>
@@ -1327,7 +1398,30 @@ $stmt->execute();
                         <?php if ($machine['status'] === 'ว่าง'): ?>
                             <button class="booking-button">Book Now</button>
                         <?php else: ?>
-                            <button class="booking-button" disabled>In Use</button>
+                            <button class="booking-button" disabled>
+                                <?php 
+                                switch($machine['status']) {
+                                    case 'กำลังทำงาน':
+                                        echo 'In Use';
+                                        break;
+                                    case 'รอเริ่มทำงาน':
+                                        echo 'Reserved';
+                                        break;
+                                    case 'ไม่เสร็จ':
+                                        echo 'Incomplete';
+                                        break;
+                                    case 'เสร็จสิ้น':
+                                        echo 'Completed';
+                                        break;
+                                    case 'ไม่ใช้งาน':
+                                        echo 'Out of Service';
+                                        break;
+                                    default:
+                                        echo 'In Use';
+                                        break;
+                                }
+                                ?>
+                            </button>
                         <?php endif; ?>
                     </a>
                 </div>
@@ -1506,10 +1600,28 @@ $stmt->execute();
             }
         });
 
-        function toggleMachineStatus(machineName) {
+        function showStatusChangeModal(machineName, currentStatus) {
+            document.getElementById('currentMachineName').value = machineName;
+            
+            // Set the current status as selected in the dropdown
+            const statusSelect = document.getElementById('statusSelect');
+            statusSelect.value = currentStatus;
+            
+            document.getElementById('statusChangeModal').style.display = 'block';
+        }
+        
+        function closeStatusChangeModal() {
+            document.getElementById('statusChangeModal').style.display = 'none';
+        }
+        
+        function confirmStatusChange() {
+            const machineName = document.getElementById('currentMachineName').value;
+            const newStatus = document.getElementById('statusSelect').value;
+            
             const formData = new FormData();
             formData.append('action', 'toggle_status');
             formData.append('machine_name', machineName);
+            formData.append('new_status', newStatus);
             
             fetch('dashboard.php', {
                 method: 'POST',
@@ -1521,6 +1633,12 @@ $stmt->execute();
                     location.reload();
                 }
             });
+        }
+        
+        // Keep the original function for backward compatibility if needed
+        function toggleMachineStatus(machineName) {
+            // Open the status change modal instead of just toggling
+            showStatusChangeModal(machineName, ''); // Pass empty for current status, will be fetched separately if needed
         }
 
         function deleteMachine(machineName) {
@@ -1820,11 +1938,25 @@ $stmt->execute();
             cards.forEach(card => {
                 const cardStatus = card.dataset.status;
                 
-                if (status === 'all' || cardStatus === status) {
+                if (status === 'all') {
                     card.style.display = 'block';
                     visibleCount++;
+                } else if (status === 'in-use') {
+                    // Show machines that are either in progress or waiting to start
+                    if (cardStatus === 'กำลังทำงาน' || cardStatus === 'รอเริ่มทำงาน') {
+                        card.style.display = 'block';
+                        visibleCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
                 } else {
-                    card.style.display = 'none';
+                    // For other statuses like 'ว่าง'
+                    if (cardStatus === status) {
+                        card.style.display = 'block';
+                        visibleCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
                 }
             });
 
@@ -1946,6 +2078,85 @@ $stmt->execute();
             
             document.getElementById('sortSelect').value = 'default';
             sortMachines();
+        }
+        
+        function updateMachineTimer(machineName, endTime) {
+            if (!endTime) return;
+            
+            const timerId = 'timer_' + machineName.replace(/[^a-zA-Z0-9]/g, '_') + '_remaining';
+            const timerElement = document.getElementById(timerId);
+            
+            if (!timerElement) return;
+            
+            function updateTimer() {
+                const now = new Date().getTime();
+                const distance = endTime - now;
+                
+                if (distance > 0) {
+                    const minutes = Math.floor(distance / (1000 * 60));
+                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                    
+                    const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    if (timerElement.textContent !== timeString) {
+                        timerElement.textContent = timeString;
+                    }
+                } else {
+                    // Timer expired
+                    if (timerElement.textContent !== '00:00') {
+                        timerElement.textContent = '00:00';
+                    }
+                    
+                    // Refresh the page to update the status
+                    setTimeout(() => location.reload(), 2000);
+                }
+            }
+            
+            // Update immediately
+            updateTimer();
+            
+            // Update every second
+            setInterval(updateTimer, 1000);
+        }
+        
+        // Function to update timer for 'รอเริ่มทำงาน' status (reservation start time)
+        function updateReservationTimer(machineName, startTime) {
+            if (!startTime) return;
+            
+            const timerId = 'timer_' + machineName.replace(/[^a-zA-Z0-9]/g, '_') + '_remaining';
+            const timerElement = document.getElementById(timerId);
+            
+            if (!timerElement) return;
+            
+            function updateTimer() {
+                const now = new Date().getTime();
+                const distance = startTime - now;
+                
+                if (distance > 0) {
+                    const minutes = Math.floor(distance / (1000 * 60));
+                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                    
+                    const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    if (timerElement.textContent !== timeString) {
+                        timerElement.textContent = timeString;
+                    }
+                } else {
+                    // Timer expired - reservation should start now
+                    if (timerElement.textContent !== '00:00') {
+                        timerElement.textContent = '00:00';
+                    }
+                    
+                    // Refresh the page to update the status
+                    setTimeout(() => location.reload(), 2000);
+                }
+            }
+            
+            // Update immediately
+            updateTimer();
+            
+            // Update every second
+            setInterval(updateTimer, 1000);
         }
 
         <?php endif; ?>

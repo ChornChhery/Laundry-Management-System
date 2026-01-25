@@ -231,25 +231,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <a href="dashboard.php" class="cancel-button">Cancel</a>
             </div>
         </form>
-        
-        <?php if (!isset($_SESSION['username']) || $_SESSION['username'] !== 'admin@jamoon'): ?>
-            <div class="history-section">
-                <h2>Recent Bookings</h2>
-                <div class="history-list">
-                    <?php foreach($bookings as $booking): ?>
-                        <div class="history-item">
-                            <img src="<?php echo $booking['machine_images']; ?>" alt="Machine">
-                            <div class="booking-details">
-                                <h3><?php echo $booking['machine_name']; ?></h3>
-                                <p>Booking Date: <?php echo date('F j, Y, g:i a', strtotime($booking['booking_date'])); ?></p>
-                                <p>Status: <?php echo $booking['usage_status']; ?></p>
-                                <p>Price: <?php echo $booking['price_per_use']; ?> บาท</p>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
     </div>
 
 <script>

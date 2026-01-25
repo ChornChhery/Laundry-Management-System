@@ -91,17 +91,30 @@ $stmt->execute();
     </header>
 
     <div class="history-container">
-        <div class="filter-buttons">
-            <button class="filter-button active" data-filter="all">All</button>
-            <button class="filter-button" data-filter="completed">Completed</button>
-            <button class="filter-button" data-filter="pending">Pending</button>
-            <button class="filter-button" data-filter="cancelled">Cancelled</button>
+        <div class="controls-container">
+            <div class="filter-buttons">
+                <button class="filter-button active" data-filter="all">All</button>
+                <button class="filter-button" data-filter="completed">Completed</button>
+                <button class="filter-button" data-filter="pending">Pending</button>
+                <button class="filter-button" data-filter="cancelled">Cancelled</button>
+            </div>
+            <div class="sorting-controls">
+                <label for="sort-select">Sort by:</label>
+                <select id="sort-select" onchange="sortBookings(this.value)">
+                    <option value="desc">Date: Newest First</option>
+                    <option value="asc">Date: Oldest First</option>
+                    <option value="status">Status</option>
+                    <option value="machine">Machine Name</option>
+                </select>
+            </div>
         </div>
 
         <?php if (empty($bookings)): ?>
             <div class="no-bookings">
-                <h2>No booking history found</h2>
-                <p>You haven't made any bookings yet.</p>
+                <div class="empty-state-icon">📋</div>
+                <h2>No Booking History Yet</h2>
+                <p>Looks like you haven't made any laundry bookings yet.</p>
+                <a href="dashboard.php" class="cta-button">Find a Machine</a>
             </div>
         <?php else: ?>
             <div class="booking-grid">
@@ -170,14 +183,31 @@ $stmt->execute();
         });
 
         // Sort functionality
-        function sortBookings(order) {
+        function sortBookings(option) {
             const bookingGrid = document.querySelector('.booking-grid');
             const bookings = Array.from(bookingGrid.children);
             
             bookings.sort((a, b) => {
-                const dateA = new Date(a.querySelector('.booking-date').getAttribute('data-booking-time'));
-                const dateB = new Date(b.querySelector('.booking-date').getAttribute('data-booking-time'));
-                return order === 'asc' ? dateA - dateB : dateB - dateA;
+                switch(option) {
+                    case 'asc':
+                        const dateA = new Date(a.querySelector('.booking-date').getAttribute('data-booking-time'));
+                        const dateB = new Date(b.querySelector('.booking-date').getAttribute('data-booking-time'));
+                        return dateA - dateB;
+                    case 'desc':
+                        const dateC = new Date(a.querySelector('.booking-date').getAttribute('data-booking-time'));
+                        const dateD = new Date(b.querySelector('.booking-date').getAttribute('data-booking-time'));
+                        return dateD - dateC;
+                    case 'status':
+                        const statusA = a.querySelector('.booking-status').textContent.trim();
+                        const statusB = b.querySelector('.booking-status').textContent.trim();
+                        return statusA.localeCompare(statusB);
+                    case 'machine':
+                        const machineA = a.querySelector('h3').textContent.trim();
+                        const machineB = b.querySelector('h3').textContent.trim();
+                        return machineA.localeCompare(machineB);
+                    default:
+                        return 0;
+                }
             });
 
             bookings.forEach(booking => bookingGrid.appendChild(booking));

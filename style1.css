@@ -307,6 +307,7 @@
     transition: all 0.3s ease;
     overflow: hidden;
     margin: 20px 0;
+    justify-content: center;
 }
 
 /* หลอดไฟ User*/
@@ -361,9 +362,65 @@
     box-shadow: 0 0 10px #f42217;
 }
 
+/* Timer display styles */
+.machine-timer-display {
+    display: block;
+    margin: 10px auto;
+    max-width: 140px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    text-align: center;
+    font-size: 14px;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.timer-label {
+    display: block;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.timer-value {
+    font-size: 18px;
+    font-weight: bold;
+    color: #e74c3c;
+    display: block;
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 5px rgba(231, 76, 60, 0.3);
+    animation: pulseTimer 1.5s infinite;
+}
+
+@keyframes pulseTimer {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
 /* หลอดไฟ Admin*/
 .status-in-uses {
     color: #ff453a;
+}
+
+/* Out of Service Status */
+.status-out-of-service {
+    background: rgba(128, 128, 128, 0.1);
+    color: #6c757d;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.status-out-of-service::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    background: #6c757d;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 10px #6c757d;
 }
 
 .status-in-uses::before {
@@ -1136,3 +1193,67 @@
     color: white;
 }
 
+/* Custom select dropdown for status modal */
+.custom-select {
+    width: 100%;
+    padding: 12px 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: white;
+    color: #333;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1em;
+}
+
+.custom-select:hover {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.custom-select:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.custom-select option {
+    padding: 10px;
+    background-color: white;
+    color: #333;
+}
+
+/* Dashboard sort dropdown styling */
+.sort-dropdown select {
+    padding: 12px 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: white;
+    color: #333;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1em;
+}
+
+.sort-dropdown select:hover {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.sort-dropdown select:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
