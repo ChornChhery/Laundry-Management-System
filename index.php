@@ -19,17 +19,17 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: 120px; /* ปรับความสูงตามต้องการ */
+    height: 120px; 
     background: linear-gradient(to right, #141E30, #243B55);
     color: white;
     text-align: center;
-    line-height: 80px; /* จัดให้ข้อความอยู่ตรงกลาง */
+    line-height: 80px; 
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
-    z-index: 1000; /* ให้แทบอยู่บนสุด */
+    z-index: 1000; 
 }
 
 header h2 {
-    font-size: 32px; /* ขยายตัวอักษรให้ใหญ่ขึ้น */
+    font-size: 32px; 
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 2px;
@@ -37,11 +37,11 @@ header h2 {
     z-index: 2;
     animation: fadeIn 1s ease-in-out;
       
-    /* ขยับขึ้นด้านบน */
-    margin-top: 15px; /* ปรับค่าตามต้องการ */
+    
+    margin-top: 15px; 
 }
 
-/* เส้นใต้อักษรแบบแอนิเมชัน */
+
 header h2::after {
     content: "";
     display: block;
@@ -57,7 +57,7 @@ header:hover h2::after {
     width: 120px;
 }
 
-/* เอฟเฟกต์แสงแฟลช */
+
 header::before {
     content: "";
     position: absolute;
@@ -74,7 +74,7 @@ header:hover::before {
     left: 100%;
 }
 
-/* แอนิเมชัน Fade In */
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -176,7 +176,7 @@ header:hover::before {
     }
 
 
-    /* Responsive Design */
+    
     @media (max-width: 768px) {
         header {
             height: 80px;
@@ -242,7 +242,7 @@ header:hover::before {
     </section>
 
     <script>
-        // Enable video sound when user interacts
+        
         document.addEventListener('click', function() {
             const video = document.querySelector('video');
             video.muted = false;
@@ -252,12 +252,12 @@ header:hover::before {
         const video = document.querySelector('video');
         video.play();
         
-        // ตรวจสอบถ้าวิดีโอหยุด
+        
         video.addEventListener('pause', function() {
             video.play();
         });
         
-        // รีสตาร์ทวิดีโอเมื่อเล่นจบ
+        
         video.addEventListener('ended', function() {
             video.currentTime = 0;
             video.play();

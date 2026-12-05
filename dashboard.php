@@ -2,7 +2,7 @@
 session_start();
 require_once("connectDB.php");
 
-// Check session
+
 if (!isset($_SESSION['username'])) {
     header("Location: index.php");
     exit();
@@ -10,11 +10,11 @@ if (!isset($_SESSION['username'])) {
 
 $isAdmin = ($_SESSION['username'] === 'admin@jamoon');
 
-// Handle POST requests for admin actions
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
     
-    // Check if user is admin
+    
     if (!$isAdmin) {
         echo json_encode(['success' => false, 'error' => 'Unauthorized: Admin access required']);
         exit;
@@ -48,11 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute([$_POST['machine_name']]);
                     $currentStatus = $stmt->fetchColumn();
                     
-                    // Check if status is provided in POST, otherwise toggle between available and in use
+                    
                     if (isset($_POST['new_status'])) {
                         $newStatus = $_POST['new_status'];
                     } else {
-                        // Default toggle behavior for backward compatibility
+                        
                         $newStatus = ($currentStatus === 'ว่าง') ? 'กำลังใช้งาน' : 'ว่าง';
                     }
                     
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newMachineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    // Check for duplicate machine_name
+                    
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ? AND machine_name != ?");
                     $stmt->execute([$newMachineName, $oldMachineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    // Check for duplicate serial_number
+                    
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines w 
                                         JOIN machine_types m ON w.serial_number = m.serial_number 
                                         WHERE m.serial_number = ? AND w.machine_name != ?");
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    // Update machine_types table
+                    
                     $stmt1 = $pdo->prepare("UPDATE machine_types SET 
                         serial_number = ?,
                         capacity = ?,
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $oldMachineName
                     ]);
                     
-                    // Update washing_machines table
+                    
                     $stmt2 = $pdo->prepare("UPDATE washing_machines SET 
                         machine_name = ?,
                         serial_number = ?
@@ -138,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $machineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    // Check for duplicate machine_name
+                    
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ?");
                     $stmt->execute([$machineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    // Check for duplicate serial_number
+                    
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM machine_types WHERE serial_number = ?");
                     $stmt->execute([$serialNumber]);
                     if ($stmt->fetchColumn() > 0) {
@@ -202,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Handle GET request for machine details for edit machine
+
 if (isset($_GET['get_machine']) && $isAdmin) {
     try {
         $stmt = $pdo->prepare("
@@ -234,16 +234,16 @@ if (isset($_GET['get_machine']) && $isAdmin) {
     }
 }
 
-// Fetch machines
+
 try {
-    // Debug: Check all statuses in database
+    
     $debugStmt = $pdo->prepare("SELECT DISTINCT status, HEX(status) as status_hex FROM washing_machines");
     $debugStmt->execute();
     $allStatuses = $debugStmt->fetchAll(PDO::FETCH_ASSOC);
-    // This is just for debugging, we'll log it if needed
+    
     
     if ($isAdmin) {
-        // Admin: Show all active machines (excluding deleted ones and empty statuses)
+        
         $stmt = $pdo->prepare("SELECT 
             w.*, 
             m.capacity,
@@ -258,7 +258,7 @@ try {
         ORDER BY w.status = 'ว่าง' DESC, w.machine_name ASC");
         $stmt->execute();
     } else {
-        // User: Show only active machines (excluding deleted ones and empty statuses)
+        
         $stmt = $pdo->prepare("SELECT 
             w.*, 
             m.capacity,
@@ -278,7 +278,7 @@ try {
     $machines = [];
 }
 
-// Admin specific data
+
 if ($isAdmin) {
     try {
         $revenueStmt = $pdo->prepare("SELECT SUM(m.price_per_use) as total_revenue 
@@ -308,13 +308,13 @@ if ($isAdmin) {
     }
 }
 
-// Get user profile data
+
 $username = $_SESSION['username'];
 $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
 $stmt->execute([$username]);
 $user = $stmt->fetch();
 
-// Auto-update expired bookings
+
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -345,7 +345,7 @@ $stmt->execute();
     <link rel="stylesheet" href="style1.css">
     <style>
         <?php if (!$isAdmin): ?>
-        /* Smart Search Wizard - Only for Users */
+        
         .smart-search-section {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 40px 24px;
@@ -372,7 +372,7 @@ $stmt->execute();
             margin: 0;
         }
 
-        /* Quick Question Cards */
+        
         .quick-questions {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -421,7 +421,7 @@ $stmt->execute();
             opacity: 0.8;
         }
 
-        /* Enhanced Search Input */
+        
         .smart-search-input {
             position: relative;
             max-width: 600px;
@@ -494,7 +494,7 @@ $stmt->execute();
             font-size: 20px;
         }
 
-        /* Smart Suggestions */
+        
         .smart-suggestions {
             display: none;
             margin-top: 16px;
@@ -549,7 +549,7 @@ $stmt->execute();
             color: #667eea;
         }
 
-        /* Recommendation Banner */
+        
         .recommendation-banner {
             display: none;
             background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -616,7 +616,7 @@ $stmt->execute();
             opacity: 1;
         }
 
-        /* Enhanced Filter Pills */
+        
         .filter-section {
             display: flex;
             gap: 12px;
@@ -668,7 +668,7 @@ $stmt->execute();
             background: rgba(255,255,255,0.3);
         }
 
-        /* Results Header */
+        
         .results-header {
             display: flex;
             justify-content: space-between;
@@ -711,7 +711,7 @@ $stmt->execute();
             border-color: #667eea;
         }
 
-        /* Machine Card Highlight */
+        
         .machine-card.recommended {
             border: 3px solid #10b981;
             position: relative;
@@ -732,7 +732,7 @@ $stmt->execute();
             box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
         }
 
-        /* Empty State */
+        
         .empty-state {
             display: none;
             text-align: center;
@@ -781,7 +781,7 @@ $stmt->execute();
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
         }
 
-        /* Responsive */
+        
         @media (max-width: 768px) {
             .smart-search-section {
                 padding: 24px 16px;
@@ -839,7 +839,7 @@ $stmt->execute();
         }
         <?php endif; ?>
 
-        /* Admin Dashboard Styles - Keep Original */
+        
         <?php if ($isAdmin): ?>
         .admin-dashboard {
             padding: 20px;
@@ -932,7 +932,7 @@ $stmt->execute();
             font-size: 14px;
         }
 
-        /* Modal styles */
+        
         .modal {
             display: none;
             position: fixed;
@@ -1138,9 +1138,9 @@ $stmt->execute();
 
     <div class="dashboard-container">
         <?php if ($isAdmin): ?>
-        <!-- Admin Dashboard - Original Interface -->
+        
         <div class="admin-dashboard">
-            <!-- Stats Section -->
+            
             <div class="stats-section">
                 <div class="stat-card">
                     <h3>Total Revenue</h3>
@@ -1156,7 +1156,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            <!-- Machine Management Section -->
+            
             <div class="machine-management">
                 <div class="section-header">
                     <h2>Machine Management</h2>
@@ -1164,7 +1164,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            <!-- Admin Machine Grid -->
+            
             <div class="machines-grid">
                 <?php foreach ($machines as $machine): ?>
                     <div class="machine-card" data-machine="<?php echo $machine['machine_name']; ?>" data-status="<?php echo $machine['status']; ?>">
@@ -1190,7 +1190,7 @@ $stmt->execute();
                 <?php endforeach; ?>
             </div>
 
-            <!-- Change Status Modal -->
+            
             <div id="statusChangeModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeStatusChangeModal()">×</span>
@@ -1211,7 +1211,7 @@ $stmt->execute();
                 </div>
             </div>
             
-            <!-- Add Machine Modal -->
+            
             <div id="addMachineModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeAddMachineModal()">×</span>
@@ -1268,17 +1268,17 @@ $stmt->execute();
         </div>
 
         <?php else: ?>
-        <!-- User Dashboard - New Beautiful UI -->
+        
         <div class="user-dashboard">
             
-            <!-- Smart Search Wizard -->
+            
             <div class="smart-search-section">
                 <div class="search-wizard-header">
                     <h2>🧺 Find Your Perfect Washing Machine</h2>
                     <p>Tell us what you need, and we'll find the best match for you</p>
                 </div>
 
-                <!-- Quick Question Cards -->
+                
                 <div class="quick-questions">
                     <div class="question-card" onclick="selectQuestion('weight')">
                         <i class="material-icons">scale</i>
@@ -1302,7 +1302,7 @@ $stmt->execute();
                     </div>
                 </div>
 
-                <!-- Smart Search Input -->
+                
                 <div class="smart-search-input">
                     <div class="search-input-container">
                         <div class="search-mode-indicator" id="searchMode">
@@ -1321,7 +1321,7 @@ $stmt->execute();
                         </button>
                     </div>
 
-                    <!-- Smart Suggestions -->
+                    
                     <div class="smart-suggestions" id="suggestions">
                         <div class="suggestion-title">💡 Try these popular searches:</div>
                         <div class="suggestion-chips">
@@ -1335,7 +1335,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            <!-- Recommendation Banner -->
+            
             <div class="recommendation-banner" id="recommendationBanner">
                 <i class="material-icons">lightbulb</i>
                 <div class="recommendation-content">
@@ -1346,7 +1346,7 @@ $stmt->execute();
                 <i class="material-icons close-recommendation" onclick="closeRecommendation()">close</i>
             </div>
 
-            <!-- Enhanced Filter Section -->
+            
             <div class="filter-section">
                 <button class="filter-button active" data-filter="all" onclick="filterMachines('all')">
                     <i class="material-icons">apps</i>
@@ -1365,7 +1365,7 @@ $stmt->execute();
                 </button>
             </div>
 
-            <!-- Results Header -->
+            
             <div class="results-header">
                 <div class="results-count">
                     Showing <strong id="resultsCount"><?php echo count($machines); ?></strong> machines
@@ -1383,7 +1383,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            <!-- Machines Grid -->
+            
             <div class="machines-grid" id="machinesGrid">
                 <?php foreach ($machines as $machine): ?>
                 <div class="machine-card" 
@@ -1402,7 +1402,7 @@ $stmt->execute();
                             <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
                         </div>
                         <script>
-                            // Initialize timer for this machine based on status
+                            
                             document.addEventListener('DOMContentLoaded', function() {
                                 <?php if ($machine['status'] === 'กำลังทำงาน' && !empty($machine['end_time'])): ?>
                                     updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
@@ -1451,7 +1451,7 @@ $stmt->execute();
                 <?php endforeach; ?>
             </div>
 
-            <!-- Empty State -->
+            
             <div class="empty-state" id="emptyState">
                 <i class="material-icons">search_off</i>
                 <h3>No machines found</h3>
@@ -1465,7 +1465,7 @@ $stmt->execute();
 
     <script>
         <?php if ($isAdmin): ?>
-        // Admin Functions
+        
         function editMachine(machineName) {
             fetch(`dashboard.php?get_machine=${encodeURIComponent(machineName)}`, {
                 headers: {
@@ -1626,7 +1626,7 @@ $stmt->execute();
         function showStatusChangeModal(machineName, currentStatus) {
             document.getElementById('currentMachineName').value = machineName;
             
-            // Set the current status as selected in the dropdown
+            
             const statusSelect = document.getElementById('statusSelect');
             statusSelect.value = currentStatus;
             
@@ -1658,10 +1658,10 @@ $stmt->execute();
             });
         }
         
-        // Keep the original function for backward compatibility if needed
+        
         function toggleMachineStatus(machineName) {
-            // Open the status change modal instead of just toggling
-            showStatusChangeModal(machineName, ''); // Pass empty for current status, will be fetched separately if needed
+            
+            showStatusChangeModal(machineName, ''); 
         }
 
         function deleteMachine(machineName) {
@@ -1712,7 +1712,7 @@ $stmt->execute();
         }
 
         <?php else: ?>
-        // User Functions
+        
         let currentSearchMode = 'all';
         let currentFilter = 'all';
         let lastSearchType = null;
@@ -1985,7 +1985,7 @@ $stmt->execute();
                     card.style.display = 'block';
                     visibleCount++;
                 } else if (status === 'in-use') {
-                    // Show machines that are either in progress or waiting to start
+                    
                     if (cardStatus === 'กำลังทำงาน' || cardStatus === 'รอเริ่มทำงาน') {
                         card.style.display = 'block';
                         visibleCount++;
@@ -1993,7 +1993,7 @@ $stmt->execute();
                         card.style.display = 'none';
                     }
                 } else {
-                    // For other statuses like 'ว่าง'
+                    
                     if (cardStatus === status) {
                         card.style.display = 'block';
                         visibleCount++;
@@ -2145,24 +2145,24 @@ $stmt->execute();
                         timerElement.textContent = timeString;
                     }
                 } else {
-                    // Timer expired
+                    
                     if (timerElement.textContent !== '00:00') {
                         timerElement.textContent = '00:00';
                     }
                     
-                    // Refresh the page to update the status
+                    
                     setTimeout(() => location.reload(), 2000);
                 }
             }
             
-            // Update immediately
+            
             updateTimer();
             
-            // Update every second
+            
             setInterval(updateTimer, 1000);
         }
         
-        // Function to update timer for 'รอเริ่มทำงาน' status (reservation start time)
+        
         function updateReservationTimer(machineName, startTime) {
             if (!startTime) return;
             
@@ -2185,26 +2185,26 @@ $stmt->execute();
                         timerElement.textContent = timeString;
                     }
                 } else {
-                    // Timer expired - reservation should start now
+                    
                     if (timerElement.textContent !== '00:00') {
                         timerElement.textContent = '00:00';
                     }
                     
-                    // Refresh the page to update the status
+                    
                     setTimeout(() => location.reload(), 2000);
                 }
             }
             
-            // Update immediately
+            
             updateTimer();
             
-            // Update every second
+            
             setInterval(updateTimer, 1000);
         }
 
         <?php endif; ?>
 
-        // Common function to close modals when clicking outside
+        
         window.onclick = function(event) {
             if (event.target.classList.contains('modal')) {
                 event.target.style.display = 'none';

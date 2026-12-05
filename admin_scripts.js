@@ -1,4 +1,4 @@
-// admin_scripts.js
+
 let bookingChartInstance = null;
 let revenueChartInstance = null;
 
@@ -29,7 +29,7 @@ function updateCharts(data) {
     const userFilter = document.getElementById('userFilter').value;
     
     if (userFilter === 'all' && data.userBookings) {
-        // Aggregate data for all users (sum totals per date)
+        
         const aggregatedBookings = [];
         const aggregatedRevenue = [];
         
@@ -37,7 +37,7 @@ function updateCharts(data) {
             let totalBookings = 0;
             let totalRevenue = 0;
             
-            // Sum all users' bookings and revenue for this date
+            
             for (const [username, bookings] of Object.entries(data.userBookings)) {
                 totalBookings += bookings[date] || 0;
                 totalRevenue += data.userRevenue[username][date] || 0;
@@ -47,7 +47,7 @@ function updateCharts(data) {
             aggregatedRevenue.push(totalRevenue);
         });
         
-        // Create booking chart - BAR CHART
+        
         bookingChartInstance = new Chart(bookingCtx, {
             type: 'bar',
             data: {
@@ -134,7 +134,7 @@ function updateCharts(data) {
             }
         });
         
-        // Create revenue chart - LINE CHART
+        
         revenueChartInstance = new Chart(revenueCtx, {
             type: 'line',
             data: {
@@ -229,8 +229,8 @@ function updateCharts(data) {
         });
         
     } else {
-        // Single user view
-        // Booking chart - BAR CHART
+        
+        
         bookingChartInstance = new Chart(bookingCtx, {
             type: 'bar',
             data: {
@@ -317,7 +317,7 @@ function updateCharts(data) {
             }
         });
         
-        // Revenue chart - LINE CHART
+        
         revenueChartInstance = new Chart(revenueCtx, {
             type: 'line',
             data: {
@@ -494,19 +494,19 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('timeFilter').value = 'all';
     document.getElementById('userFilter').value = 'all';
     
-    // Initialize with PHP data first, then load filtered data
+    
     const initialData = {
         dates: window.adminData.chartLabels,
         bookings: window.adminData.bookingData,
         revenue: window.adminData.revenueData
     };
     
-    // Show initial data if available
+    
     if (initialData.dates && initialData.dates.length > 0) {
         updateCharts(initialData);
     }
     
-    // Then automatically load filtered data (which includes all users)
+    
     setTimeout(() => {
         document.getElementById('applyFilters').click();
     }, 300);
@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Delete machine function
+
 function deleteMachine(machineName) {
     if (confirm(`Are you sure you want to delete "${machineName}"? This machine will be hidden from the UI but the record will remain in the database.`)) {
         fetch('admin.php', {
@@ -564,7 +564,7 @@ function deleteMachine(machineName) {
             console.log('Response data:', data);
             if (data.success) {
                 alert('Machine deleted successfully! It will be hidden from the UI.');
-                // Add a small delay before reload to ensure database update
+                
                 setTimeout(() => {
                     location.reload();
                 }, 500);

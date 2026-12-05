@@ -40,10 +40,10 @@ body {
 }
 
 .sign-up-container {
-    transform: translateX(150px); /* เลื่อนฟอร์มไปทางขวา */
+    transform: translateX(150px); 
     opacity: 0;
     transition: transform 0.6s ease-in-out, opacity 0.6s ease-in-out;
-    margin-left: 48px; /* ปรับค่าตามต้องการ */
+    margin-left: 48px; 
 }
 
 .sign-in-container {
@@ -144,13 +144,13 @@ button.ghost:hover {
 
 button.ghost#signIn {
     position: relative;
-    top: 180px; /* ปรับค่านี้เพื่อเลื่อนลง */
+    top: 180px; 
     margin-left: -120px;
 }
 
 button.ghost#signUp {
     position: relative;
-    top: 180px; /* ปรับค่านี้เพื่อเลื่อนลง */
+    top: 180px; 
     margin-left: -120px;
 }
 
@@ -276,12 +276,12 @@ button.ghost#signUp {
 p {
     position: absolute;
     font-size: 14px;
-    font-weight: bold; /* ตัวหนา */
+    font-weight: bold; 
     line-height: 15px;
     letter-spacing: 0.5px;
     margin-top: 220px;
     margin-left: -120px;
-    color: var(--grad-clr2); /* สีดำ */
+    color: var(--grad-clr2); 
 }
 
 .right-panel-active .overlay-container {
@@ -306,7 +306,7 @@ p {
 }
 
 .right-panel-active .sign-up-container {
-    transform: translateX(67%); /* รีเซ็ตตำแหน่งเพื่อให้ฟอร์มแสดงที่ตำแหน่งเดิม */
+    transform: translateX(67%); 
     opacity: 1;
     z-index: 5;
     transition: transform 0.6s ease-in-out, opacity 0.6s ease-in-out;
@@ -348,7 +348,7 @@ p {
     width: 500px;
     height: auto;
     margin-bottom: 200px;
-    margin-left: -128px; /* เลื่อนโลโก้ไปทางซ้าย */
+    margin-left: -128px; 
 }
 
 header {
@@ -356,17 +356,17 @@ header {
     top: 0;
     left: 0;
     width: 100%;
-    height: 120px; /* ปรับความสูงตามต้องการ */
+    height: 120px; 
     background: linear-gradient(to right, #141E30, #243B55);
     color: white;
     text-align: center;
-    line-height: 80px; /* จัดให้ข้อความอยู่ตรงกลาง */
+    line-height: 80px; 
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
-    z-index: 1000; /* ให้แทบอยู่บนสุด */
+    z-index: 1000; 
 }
 
 header h2 {
-    font-size: 32px; /* ขยายตัวอักษรให้ใหญ่ขึ้น */
+    font-size: 32px; 
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 2px;
@@ -375,7 +375,7 @@ header h2 {
     animation: fadeIn 1s ease-in-out;
 }
 
-/* เส้นใต้อักษรแบบแอนิเมชัน */
+
 header h2::after {
     content: "";
     display: block;
@@ -391,7 +391,7 @@ header:hover h2::after {
     width: 120px;
 }
 
-/* เอฟเฟกต์แสงแฟลช */
+
 header::before {
     content: "";
     position: absolute;
@@ -408,7 +408,7 @@ header:hover::before {
     left: 100%;
 }
 
-/* แอนิเมชัน Fade In */
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -441,14 +441,14 @@ header:hover::before {
     border: 1px solid #4F8A10;
 }
 
-/* Add floating animation for the logo */
+
 @keyframes float {
     0% { transform: translateY(0px); }
     50% { transform: translateY(-10px); }
     100% { transform: translateY(0px); }
 }
 
-/* Apply animations to elements */
+
 header {
     animation: welcomeSlide 1s ease-out;
 }
@@ -465,17 +465,17 @@ button:active {
     animation: buttonPulse 0.3s ease;
 }
 
-/* Responsive Design for Mobile, Tablet, and Desktop */
 
-/* Mobile (up to 767px) */
+
+
 @media (max-width: 767px) {
     body {
-        padding: 140px 10px 20px; /* Space for header */
+        padding: 140px 10px 20px; 
     }
 
     .container {
         width: 90%;
-        height: 480px; /* Proportional to original 580px */
+        height: 480px; 
         top: 30px;
         border-radius: 10px;
     }
@@ -495,7 +495,7 @@ button:active {
     .sign-up-container {
         transform: translateX(120px);
         margin-left: 40px;
-        opacity: 0; /* Ensure default state matches main style */
+        opacity: 0; 
     }
 
     .right-panel-active .sign-up-container {
@@ -614,7 +614,7 @@ button:active {
     }
 }
 
-/* Tablet (768px to 1024px) */
+
 @media (min-width: 768px) and (max-width: 1024px) {
     body {
         padding: 130px 20px 20px;
@@ -638,13 +638,13 @@ button:active {
     .sign-up-container {
         width: 60%;
         padding: 0;
-        opacity: 1; /* Ensure default visibility */
+        opacity: 1; 
     }
 
     .sign-up-container {
         transform: translateX(130px);
         margin-left: 40px;
-        opacity: 0; /* Match main style default state */
+        opacity: 0; 
     }
 
     .right-panel-active .sign-in-container {
@@ -763,7 +763,7 @@ button:active {
     }
 }
 
-/* Desktop (1025px and above) */
+
 @media (max-width: 1025px) {
     .container {
         width: 980px;

@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once("connectDB.php"); // ใช้ PDO
+require_once("connectDB.php"); 
 
 if (!isset($pdo)) {
     die("Database connection not established.");
@@ -31,13 +31,13 @@ $stmt = $pdo->prepare("
 $stmt->execute([$username]);
 $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get user profile data
+
 $username = $_SESSION['username'];
 $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
 $stmt->execute([$username]);
 $user = $stmt->fetch();
 
-// Auto-update expired bookings
+
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -147,14 +147,14 @@ $stmt->execute();
     </div>
 
 <script>
-        // Filter functionality
+        
         document.querySelectorAll('.filter-button').forEach(button => {
             button.addEventListener('click', function() {
-                // Remove active class from all buttons
+                
                 document.querySelectorAll('.filter-button').forEach(btn => {
                     btn.classList.remove('active');
                 });
-                // Add active class to clicked button
+                
                 this.classList.add('active');
 
                 const filter = this.dataset.filter;
@@ -182,7 +182,7 @@ $stmt->execute();
             });
         });
 
-        // Sort functionality
+        
         function sortBookings(option) {
             const bookingGrid = document.querySelector('.booking-grid');
             const bookings = Array.from(bookingGrid.children);

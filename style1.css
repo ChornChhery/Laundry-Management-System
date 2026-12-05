@@ -16,7 +16,7 @@
     padding: 0 30px;
 }
 
-/* Common Styles */
+
 .dashboard-container {
     width: 90%;
     margin: 0 auto;
@@ -81,7 +81,7 @@
     width: 80%;
 }
 
-/* Admin Dashboard */
+
 .admin-dashboard {
     margin-bottom: 30px;
 }
@@ -134,7 +134,7 @@
     background: var(--grad-clr2);
 }
 
-/* Admin & User Machine */
+
 .machines-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -145,7 +145,7 @@
     animation: fadeIn 0.8s ease-out;
 }
 
-/* User Dashboard */
+
 .filter-section {
     display: flex;
     align-items: center;
@@ -259,7 +259,7 @@
     }
 }
 
-/* Admin & User Machine */
+
 .machine-card {
     background: #ffffff;
     border-radius: 20px;
@@ -293,7 +293,7 @@
     transform: scale(1.05);
 }
 
-/* Status Admin & User */
+
 .machine-status {
     display: flex;
     align-items: center;
@@ -310,7 +310,7 @@
     justify-content: center;
 }
 
-/* หลอดไฟ User*/
+
 .status-available {
     background: rgba(52, 199, 89, 0.1);
     color: #34c759;
@@ -328,7 +328,7 @@
     box-shadow: 0 0 10px #34c759;
 }
 
-/* หลอดไฟ Admin*/
+
 .status-availables {
     color: #34c759;
 }
@@ -344,7 +344,7 @@
     box-shadow: 0 0 10px #34c759;
 }
 
-/* หลอดไฟ User*/
+
 .status-in-use {
     background: rgba(255, 69, 58, 0.1);
     color: #ff453a;
@@ -362,7 +362,7 @@
     box-shadow: 0 0 10px #f42217;
 }
 
-/* Timer display styles */
+
 .machine-timer-display {
     display: block;
     margin: 10px auto;
@@ -401,12 +401,12 @@
     100% { opacity: 1; }
 }
 
-/* หลอดไฟ Admin*/
+
 .status-in-uses {
     color: #ff453a;
 }
 
-/* Out of Service Status */
+
 .status-out-of-service {
     background: rgba(128, 128, 128, 0.1);
     color: #6c757d;
@@ -434,7 +434,7 @@
     box-shadow: 0 0 10px #f42217;
 }
 
-/* Pulse Animation */
+
 @keyframes pulse {
     0% {
         box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.4);
@@ -447,7 +447,7 @@
     }
 }
 
-/* Busy Animation for In-Use Status */
+
 @keyframes busy {
     0% {
         box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.4);
@@ -473,11 +473,11 @@
 
 .machine-card h2 {
     font-size: 20px;
-    margin-left: 21px; /* ปรับค่าตามต้องการ */
+    margin-left: 21px; 
 
 }
 
-/* Admin Controls Animation */
+
 .admin-controls button {
     position: relative;
     overflow: hidden;
@@ -557,7 +557,7 @@
     left: 100%;
 }
 
-/* User Button Specific Styles */
+
 .edit-btn {
     background: linear-gradient(135deg, var(--grad-clr1), #2980b9);
     color: white;
@@ -603,13 +603,13 @@
     box-shadow: 0 6px 20px rgba(255, 68, 68, 0.4);
 }
 
-/* Shared button animation */
+
 .edit-btn, .status-btn, .delete-btn {
     position: relative;
     overflow: hidden;
 }
 
-/* Booking Modal */
+
 .booking-modal {
     display: none;
     position: fixed;
@@ -641,7 +641,7 @@
     color: #666;
 }
 
-/* Modern Button Style */
+
 .booking-button {
     width: 100%;
     padding: 12px 24px;
@@ -683,7 +683,7 @@
     left: 100%;
 }
 
-/* Animations */
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -696,7 +696,7 @@
 }
 
 
-/* Profile Section */
+
 .profile-section {
     display: flex;
     align-items: center;
@@ -780,7 +780,7 @@
     width: 100%;
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .header {
         flex-direction: column;
@@ -806,7 +806,7 @@
     }
 }
 
-/* Modal Container */
+
 #addMachineModal {
     display: none;
     position: fixed;
@@ -819,7 +819,7 @@
     backdrop-filter: blur(5px);
 }
 
-/* Modal Content */
+
 .modal-content {
     position: relative;
     background: white;
@@ -832,7 +832,7 @@
     animation: modalSlideIn 0.4s ease;
 }
 
-/* Modal Header */
+
 .modal-content h2 {
     color: var(--grad-clr1);
     margin-bottom: 25px;
@@ -840,7 +840,7 @@
     font-weight: 600;
 }
 
-/* Close Button */
+
 .close {
     position: absolute;
     right: 25px;
@@ -856,7 +856,7 @@
     transform: rotate(90deg);
 }
 
-/* Form Styling */
+
 #addMachineForm {
     display: grid;
     gap: 20px;
@@ -888,7 +888,7 @@
     box-shadow: 0 0 0 3px rgba(20, 30, 48, 0.1);
 }
 
-/* File Upload Styling */
+
 .file-upload {
     position: relative;
     text-align: center;
@@ -933,7 +933,7 @@
     font-weight: 500;
 }
 
-/* Image Preview */
+
 .image-preview {
     max-width: 200px;
     max-height: 200px;
@@ -955,7 +955,7 @@
     object-fit: contain;
 }
 
-/* Button Group */
+
 .modal-buttons {
     display: flex;
     gap: 15px;
@@ -1021,7 +1021,7 @@
     display: block;
 }
 
-/* Animations */
+
 @keyframes modalSlideIn {
     from {
         transform: translateY(-100px);
@@ -1038,7 +1038,7 @@
     to { opacity: 1; }
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .modal-content {
         width: 95%;
@@ -1193,7 +1193,7 @@
     color: white;
 }
 
-/* Custom select dropdown for status modal */
+
 .custom-select {
     width: 100%;
     padding: 12px 20px;
@@ -1229,7 +1229,7 @@
     color: #333;
 }
 
-/* Dashboard sort dropdown styling */
+
 .sort-dropdown select {
     padding: 12px 20px;
     border: 2px solid #e2e8f0;

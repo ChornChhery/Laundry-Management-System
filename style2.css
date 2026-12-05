@@ -4,7 +4,7 @@
     --grad-clr2: #243B55;
 }
 
-/* Header Styling */
+
 .header {
     display: flex;
     justify-content: space-between;
@@ -30,9 +30,9 @@
 }
 .nav-menu {
     display: flex;
-    gap: 2rem; /* ลดจาก 3.5rem */
+    gap: 2rem; 
     align-items: center;
-    flex: 1; /* ทำให้เมนูจัดสมดุล */
+    flex: 1; 
     justify-content: center;
     margin: 20px;
 }
@@ -72,7 +72,7 @@
     width: 80%;
 }
 
-/* Profile Section */
+
 .profile-section {
     display: flex;
     align-items: center;
@@ -156,7 +156,7 @@
     width: 100%;
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .header {
         flex-direction: column;
@@ -177,7 +177,7 @@
 }
 
 
-/* Navigation */
+
 .profile-nav {
     display: flex;
     justify-content: flex-end;
@@ -200,7 +200,7 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
-/* Main Container */
+
 .profile-container {
     max-width: 800px;
     margin: 50px auto;
@@ -210,7 +210,7 @@
     box-shadow: 0 0 20px rgba(0,0,0,0.1);
 }
 
-/* Profile Header */
+
 .profile-header {
     display: flex;
     align-items: center;
@@ -237,7 +237,7 @@
     margin: 5px 0;
 }
 
-/* Form Styling */
+
 .profile-form {
     display: grid;
     gap: 20px;
@@ -264,7 +264,7 @@
     padding: 8px;
 }
 
-/* Buttons */
+
 .action-buttons {
     display: flex;
     gap: 10px;
@@ -303,7 +303,7 @@
     background: #d32f2f;
 }
 
-/* Messages */
+
 .message {
     padding: 15px;
     border-radius: 5px;
@@ -320,7 +320,7 @@
     color: #f44336;
 }
 
-/* History Section */
+
 .history-section {
     margin-top: 40px;
     padding-top: 20px;
@@ -373,7 +373,7 @@
     color: var(--grad-clr2);
 }
 
-/* Profile Picture Upload Styling */
+
 .profile-picture-upload {
     position: relative;
     width: 150px;
@@ -484,7 +484,7 @@
     filter: brightness(0.8);
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .profile-header {
         flex-direction: column;

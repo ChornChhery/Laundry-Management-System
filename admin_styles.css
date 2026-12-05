@@ -1,6 +1,6 @@
-/* admin_styles.css */
 
-/* Machines Section */
+
+
 #machines {
     padding: 20px;
 }
@@ -12,7 +12,7 @@
     font-weight: 700;
 }
 
-/* Machine Filters */
+
 .machine-filters {
     background: white;
     padding: 20px;
@@ -26,7 +26,7 @@
     border: 1px solid #f0f0f0;
 }
 
-/* Machine Summary Stats */
+
 .machine-summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -160,13 +160,13 @@
     font-size: 16px;
 }
 
-/* Special styling for revenue */
+
 .stat-card p:nth-last-child(2) strong {
     color: #4caf50;
     font-size: 18px;
 }
 
-/* Special styling for today's usage */
+
 .stat-card p:last-child {
     background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
     font-weight: 600;
@@ -177,7 +177,7 @@
     font-size: 18px;
 }
 
-/* Card Actions */
+
 .card-actions {
     padding: 16px 24px;
     border-top: 1px solid #f0f0f0;
@@ -211,7 +211,7 @@
     transform: translateY(0);
 }
 
-/* Charts Section */
+
 .chart-row {
     display: grid;
     grid-template-columns: 1fr 1fr;

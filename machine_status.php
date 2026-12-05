@@ -6,12 +6,12 @@ if (!isset($pdo)) {
     die("Database connection not established.");
 }
 
-// Get user profile
+
 $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
 $stmt->execute([$_SESSION['username']]);
 $user = $stmt->fetch();
 
-// Get machine and booking details
+
 $machine_name = $_GET['machine'] ?? null;
 $booking_reference = $_GET['booking_reference'] ?? null;
 
@@ -50,14 +50,14 @@ if ($machine_name) {
     $stmt->execute([$machine_name]);
     $machine = $stmt->fetch(PDO::FETCH_ASSOC);
     
-    // Redirect if machine is deleted or not found
+    
     if (!$machine) {
         header("Location: dashboard.php");
         exit();
     }
 }
 
-// Handle AJAX requests
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
     
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     AND username = ?
                     FOR UPDATE
                 ");
-                $stmt->execute([$_POST['booking_reference'], $username]); // Use POST username
+                $stmt->execute([$_POST['booking_reference'], $username]); 
                 $booking = $stmt->fetch();
 
                 if ($booking && 
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $result = $stmt->execute([
                         $_POST['washing_time'],
                         $_POST['booking_reference'],
-                        $username // Use POST username
+                        $username 
                     ]);
                     
                     if ($result) {
@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// Auto-update expired bookings
+
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -218,7 +218,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute();
 
-// Also update bookings that are in progress but have exceeded their time
+
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -323,15 +323,15 @@ $stmt->execute();
     </div>
 
 <script>
-const BOOKING_WINDOW = 30 * 60; // 30 minutes in seconds
-const RESET_WINDOW = 2 * 60; // 2 minutes in seconds
+const BOOKING_WINDOW = 30 * 60; 
+const RESET_WINDOW = 2 * 60; 
 
-// Check if machine is available on page load and redirect if needed
+
 if (document.querySelector('.status-text')?.textContent === 'ว่าง') {
-    // Wait a moment to ensure all DOM operations are complete
+    
     setTimeout(() => {
         window.location.href = 'booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';
-    }, 1000); // 1 second delay to ensure page is fully loaded
+    }, 1000); 
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -340,8 +340,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (document.getElementById('remainingTime')) {
         startWashingCountdown();
     }
-    // Check status less frequently (every 15 seconds) to reduce server load
-    // The local timers handle real-time updates, API checks ensure accuracy
+    
+    
     setInterval(checkMachineStatus, 15000);
 });
 
@@ -375,7 +375,7 @@ function startWashingTimer(machineName, bookingReference) {
     const startButton = document.getElementById('startWashing');
     if (startButton) {
         startButton.disabled = true;
-        startButton.style.display = 'none'; // Hide button permanently
+        startButton.style.display = 'none'; 
     }
 
     const formData = new URLSearchParams();
@@ -383,7 +383,7 @@ function startWashingTimer(machineName, bookingReference) {
     formData.append('machine_name', machineName);
     formData.append('booking_reference', bookingReference);
     formData.append('washing_time', <?php echo $machine['washing_time']; ?>);
-    formData.append('username', '<?php echo $_SESSION['username']; ?>'); // Add username to verify
+    formData.append('username', '<?php echo $_SESSION['username']; ?>'); 
 
     fetch('machine_status.php', {
         method: 'POST',
@@ -395,7 +395,7 @@ function startWashingTimer(machineName, bookingReference) {
     .then(response => response.json())
     .then(result => {
         if (result.success) {
-            window.location.reload(); // Refresh to update UI
+            window.location.reload(); 
         } else {
             alert('ไม่สามารถเริ่มการซักผ้าได้: ' + (result.error || 'เกิดข้อผิดพลาด'));
             if (startButton) {
@@ -487,7 +487,7 @@ function startResetPeriod(machineName, bookingReference) {
             .then(response => response.json())
             .then(result => {
                 if (result.success) {
-                    // Reload the page to ensure the latest status is reflected
+                    
                     window.location.reload();
                 }
             })
@@ -510,17 +510,17 @@ function checkMachineStatus() {
     })
     .then(response => response.json())
     .then(data => {
-        // Update the display immediately if status has changed
+        
         const statusTextElement = document.querySelector('.status-text');
         
         if (statusTextElement && data.status) {
-            // If status has changed, update the UI immediately
+            
             if (statusTextElement.textContent !== data.status) {
-                // If machine is now available, redirect to booking page
+                
                 if (data.status === 'ว่าง') {
                     window.location.href = 'booking.php?machine=<?php echo $machine['machine_name']; ?>';
                 } else {
-                    // For other status changes, reload to get accurate state
+                    
                     window.location.reload();
                 }
             }

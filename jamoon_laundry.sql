@@ -1,11 +1,11 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Jan 24, 2026 at 04:42 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+
+
+
+
+
+
+
+
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -17,15 +17,15 @@ SET time_zone = "+00:00";
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
 /*!40101 SET NAMES utf8mb4 */;
 
---
--- Database: `jamoon_laundry`
---
 
--- --------------------------------------------------------
 
---
--- Table structure for table `bookings`
---
+
+
+
+
+
+
+
 
 CREATE TABLE `bookings` (
   `id` int(11) NOT NULL,
@@ -40,9 +40,9 @@ CREATE TABLE `bookings` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `bookings`
---
+
+
+
 
 INSERT INTO `bookings` (`id`, `booking_reference`, `username`, `machine_name`, `booking_date`, `start_time`, `end_time`, `usage_status`, `created_at`, `updated_at`) VALUES
 (1, 'BOOK_6974873735e2f', 'jame', 'Hatari', '2026-01-24 15:47:51', '2026-01-24 16:00:41', '2026-01-24 16:30:41', 'เสร็จสิ้น', '2026-01-24 08:47:51', '2026-01-24 09:31:29'),
@@ -62,11 +62,11 @@ INSERT INTO `bookings` (`id`, `booking_reference`, `username`, `machine_name`, `
 (15, 'BOOK_69749a21460d6', 'jame1', 'Xoami', '2026-01-24 17:08:33', '2026-01-24 17:08:37', '2026-01-24 17:10:37', 'เสร็จสิ้น', '2026-01-24 10:08:33', '2026-01-24 10:10:44'),
 (16, 'BOOK_69749ab99f773', 'jame1', 'Oppo', '2026-01-24 17:11:05', '2026-01-24 17:11:07', '2026-01-24 17:13:07', 'เสร็จสิ้น', '2026-01-24 10:11:05', '2026-01-24 10:51:53');
 
--- --------------------------------------------------------
 
---
--- Table structure for table `machine_types`
---
+
+
+
+
 
 CREATE TABLE `machine_types` (
   `serial_number` varchar(50) NOT NULL,
@@ -76,9 +76,9 @@ CREATE TABLE `machine_types` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `machine_types`
---
+
+
+
 
 INSERT INTO `machine_types` (`serial_number`, `capacity`, `price_per_use`, `washing_time`, `created_at`) VALUES
 ('A1', 10.00, 15.00, 2, '2026-01-24 09:10:08'),
@@ -88,11 +88,11 @@ INSERT INTO `machine_types` (`serial_number`, `capacity`, `price_per_use`, `wash
 ('LG20171', 25.00, 40.00, 10, '2026-01-24 09:01:50'),
 ('O1', 5.00, 12.00, 2, '2026-01-24 09:10:32');
 
--- --------------------------------------------------------
 
---
--- Table structure for table `users`
---
+
+
+
+
 
 CREATE TABLE `users` (
   `id` int(11) NOT NULL,
@@ -108,9 +108,9 @@ CREATE TABLE `users` (
   `profile_picture` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `users`
---
+
+
+
 
 INSERT INTO `users` (`id`, `username`, `password`, `email`, `full_name`, `phone`, `profile_image`, `created_at`, `updated_at`, `role`, `profile_picture`) VALUES
 (1, 'admin@jamoon', 'jamoon&@jamoon', 'admin@jamoon.com', 'Administrator', NULL, 'assets/images/profiles/default.png', '2026-01-24 08:26:52', '2026-01-24 08:40:22', 'admin', NULL),
@@ -118,22 +118,22 @@ INSERT INTO `users` (`id`, `username`, `password`, `email`, `full_name`, `phone`
 (3, 'jame1', '$2y$10$.b/cFZtHs/zsdzCmQkG0sO5w3zipFcb2veU101bg.TqttUJE5L5eW', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 09:13:02', '2026-01-24 09:13:02', 'user', NULL),
 (4, 'jame2', '$2y$10$yO9QfT2Ic2XTiTIQAN/.FOFmCBNmIdz6UkApzQUJSwBLM0J94C1ve', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 13:22:04', '2026-01-24 13:22:04', 'user', NULL);
 
--- --------------------------------------------------------
 
---
--- Table structure for table `washing_machines`
---
+
+
+
+
 
 CREATE TABLE `washing_machines` (
   `machine_name` varchar(100) NOT NULL,
   `serial_number` varchar(50) NOT NULL,
   `machine_images` varchar(255) NOT NULL,
-  `status` enum('ว่าง','รอเริ่มทำงาน','กำลังทำงาน','ไม่เสร็จ','เสร็จสิ้น','Empty') DEFAULT 'ว่าง'
+  `status` enum('ว่าง','รอเริ่มทำงาน','กำลังทำงาน','ไม่เสร็จ','เสร็จสิ้น','Empty','ไม่ใช้งาน','กำลังใช้งาน') DEFAULT 'ว่าง'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `washing_machines`
---
+
+
+
 
 INSERT INTO `washing_machines` (`machine_name`, `serial_number`, `machine_images`, `status`) VALUES
 ('Hatari', 'Hata12', 'assets/images/machines/1769244383_washing-machine.png', 'ว่าง'),
@@ -143,70 +143,70 @@ INSERT INTO `washing_machines` (`machine_name`, `serial_number`, `machine_images
 ('Oppo', 'O1', 'assets/images/machines/1769245832_washing-machine.png', 'ว่าง'),
 ('Xoami', 'A1', 'assets/images/machines/1769245808_washing-machine.png', 'ว่าง');
 
---
--- Indexes for dumped tables
---
 
---
--- Indexes for table `bookings`
---
+
+
+
+
+
+
 ALTER TABLE `bookings`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `booking_reference` (`booking_reference`),
   ADD KEY `username` (`username`),
   ADD KEY `machine_name` (`machine_name`);
 
---
--- Indexes for table `machine_types`
---
+
+
+
 ALTER TABLE `machine_types`
   ADD PRIMARY KEY (`serial_number`);
 
---
--- Indexes for table `users`
---
+
+
+
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `username` (`username`),
   ADD UNIQUE KEY `email` (`email`);
 
---
--- Indexes for table `washing_machines`
---
+
+
+
 ALTER TABLE `washing_machines`
   ADD PRIMARY KEY (`machine_name`),
   ADD KEY `serial_number` (`serial_number`);
 
---
--- AUTO_INCREMENT for dumped tables
---
 
---
--- AUTO_INCREMENT for table `bookings`
---
+
+
+
+
+
+
 ALTER TABLE `bookings`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
---
--- AUTO_INCREMENT for table `users`
---
+
+
+
 ALTER TABLE `users`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
---
--- Constraints for dumped tables
---
 
---
--- Constraints for table `bookings`
---
+
+
+
+
+
+
 ALTER TABLE `bookings`
   ADD CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`username`) REFERENCES `users` (`username`) ON DELETE CASCADE,
   ADD CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`machine_name`) REFERENCES `washing_machines` (`machine_name`) ON DELETE CASCADE;
 
---
--- Constraints for table `washing_machines`
---
+
+
+
 ALTER TABLE `washing_machines`
   ADD CONSTRAINT `washing_machines_ibfk_1` FOREIGN KEY (`serial_number`) REFERENCES `machine_types` (`serial_number`) ON DELETE CASCADE;
 COMMIT;

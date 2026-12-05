@@ -11,7 +11,7 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] !== 'admin@jamoon') {
     exit();
 }
 
-// Handle machine deletion
+
 if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
     header('Content-Type: application/json');
     try {
@@ -21,7 +21,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
             exit;
         }
         
-        // Soft delete: update status to 'ไม่ใช้งาน' to hide from UI but keep in database
+        
         $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
         $stmt->execute([$machineName]);
         
@@ -33,7 +33,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
     }
 }
 
-// Handle AJAX request for filtered report data
+
 if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     $timeFilter = $_POST['timeFilter'] ?? 'all';
     $userFilter = $_POST['userFilter'] ?? 'all';
@@ -105,7 +105,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             $userRevenue[$username][$date] = ($userRevenue[$username][$date] ?? 0) + $row['revenue'];
         }
         
-        // Sort dates in ascending order for proper chart display
+        
         sort($dates);
         
         foreach ($userBookings as $username => $bookings) {
@@ -134,7 +134,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             $revenue[] = $row['revenue'];
         }
         
-        // Sort dates in ascending order for proper chart display
+        
         $dateBookingsPairs = array_combine($dates, $bookings);
         $dateRevenuesPairs = array_combine($dates, $revenue);
         ksort($dateBookingsPairs);
@@ -480,7 +480,7 @@ $stmt->execute();
     </div>
 
     <script>
-        // Pass PHP data to JavaScript
+        
         window.adminData = {
             userStats: <?php echo json_encode($userStats); ?>,
             chartLabels: <?php echo json_encode($chartLabels); ?>,

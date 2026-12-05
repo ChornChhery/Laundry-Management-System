@@ -1,11 +1,11 @@
-/* Root Variables */
+
 :root {
     --linear-grad: linear-gradient(to right, #141E30, #243B55);
     --grad-clr1: #141E30;
     --grad-clr2: #243B55;
 }
 
-/* Header Component */
+
 .header {
     display: flex;
     justify-content: space-between;
@@ -18,7 +18,7 @@
     padding: 0 30px;
 }
 
-/* Logo Styles */
+
 .logo img {
     height: 240px;
     width: 240px;
@@ -32,9 +32,9 @@
 
 .nav-menu {
     display: flex;
-    gap: 2rem; /* ลดจาก 3.5rem */
+    gap: 2rem; 
     align-items: center;
-    flex: 1; /* ทำให้เมนูจัดสมดุล */
+    flex: 1; 
     justify-content: center;
     margin: 20px;
 }
@@ -74,7 +74,7 @@
     width: 80%;
 }
 
-/* Profile Section */
+
 .profile-section {
     display: flex;
     align-items: center;
@@ -95,7 +95,7 @@
     box-shadow: 0 8px 20px rgba(0,0,0,0.15);
 }
 
-/* History Container */
+
 .history-container {
     width: 90%;
     margin: 0 auto;
@@ -103,7 +103,7 @@
     overflow-x: hidden;
 }
 
-/* Filter Buttons */
+
 .filter-buttons {
     display: flex;
     align-items: center;
@@ -124,12 +124,12 @@
 }
 
 .filter-buttons {
-    /* Keep existing styles */
+    
     position: relative;
     overflow: visible;
 }
 
-/* Removed distracting animations for better focus on content */
+
 
 .filter-button {
     padding: 12px 24px;
@@ -178,7 +178,7 @@
     box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
 }
 
-/* Animations */
+
 @keyframes buttonPop {
     0% { transform: scale(1); }
     50% { transform: scale(0.95); }
@@ -189,7 +189,7 @@
     animation: buttonPop 0.3s ease;
 }
 
-/* Booking Grid */
+
 .booking-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -199,7 +199,7 @@
     margin: 0 auto;
 }
 
-/* Booking Cards */
+
 .booking-card {
     background: white;
     border-radius: 20px;
@@ -208,7 +208,7 @@
     transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
     position: relative;
     border: 1px solid #e2e8f0;
-    /* Accessibility enhancement */
+    
     outline: none;
 }
 
@@ -250,7 +250,7 @@
     border: 1px solid #dbeafe;
 }
 
-/* Status Styles */
+
 .booking-status {
     display: inline-flex;
     align-items: center;
@@ -280,7 +280,7 @@
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
 }
 
-/* Controls Container */
+
 .controls-container {
     display: flex;
     justify-content: space-between;
@@ -334,7 +334,7 @@
     box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
 }
 
-/* Booking Info */
+
 .booking-info {
     margin-top: 20px;
     padding-top: 20px;
@@ -359,7 +359,7 @@
     background: #6366f1;
 }
 
-/* Card Title */
+
 .booking-details h3 {
     font-size: 1.4em;
     color: #1e293b;
@@ -367,7 +367,7 @@
     font-weight: 700;
 }
 
-/* Responsive Enhancement */
+
 @media (max-width: 768px) {
     .booking-grid {
         grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -380,7 +380,7 @@
     }
 }
 
-/* Empty State Enhancements */
+
 .no-bookings {
     text-align: center;
     padding: 60px 20px;
@@ -428,7 +428,7 @@
     color: white;
 }
 
-/* Responsive Design */
+
 @media (max-width: 1024px) {
     .header {
         width: 90%;
@@ -497,7 +497,7 @@
     }
 }
 
-/* Profile Section */
+
 .profile-section {
     display: flex;
     align-items: center;
@@ -584,7 +584,7 @@
     width: 100%;
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .header {
         flex-direction: column;

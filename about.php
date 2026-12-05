@@ -24,7 +24,7 @@
             margin: 0 auto;
         }
 
-        /* Navigation Tabs */
+        
         .nav-tabs {
             display: flex;
             justify-content: center;
@@ -58,7 +58,7 @@
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
         }
 
-        /* Section Styling */
+        
         .content-section {
             display: none;
             animation: fadeIn 0.5s ease-in;
@@ -90,7 +90,7 @@
             border-radius: 2px;
         }
 
-        /* Profile Cards */
+        
         .profile-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
@@ -165,7 +165,7 @@
             opacity: 0.6;
         }
 
-        /* Profile Info */
+        
         .profile-info {
             text-align: center;
         }
@@ -230,7 +230,7 @@
             text-align: left;
         }
 
-        /* Social Links */
+        
         .social-links {
             display: flex;
             justify-content: center;
@@ -265,7 +265,7 @@
         .social-link.line:hover { background: #00b900; }
         .social-link.email:hover { background: #ea4335; }
 
-        /* Project Responsibilities Section */
+        
         .responsibilities {
             background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
             border-radius: 15px;
@@ -312,7 +312,7 @@
             font-weight: 500;
         }
 
-        /* Animations */
+        
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -324,7 +324,7 @@
             }
         }
 
-        /* Responsive */
+        
         @media (max-width: 768px) {
             .profile-grid {
                 grid-template-columns: 1fr;
@@ -355,7 +355,7 @@
             }
         }
 
-        /* Back Button */
+        
         .back-button {
             position: fixed;
             top: 30px;
@@ -388,7 +388,7 @@
     </a>
 
     <div class="container">
-        <!-- Navigation Tabs -->
+        
         <div class="nav-tabs">
             <button class="nav-tab active" data-section="about">
                 <i class="fas fa-users"></i> About Us
@@ -398,11 +398,11 @@
             </button>
         </div>
 
-        <!-- About Section -->
+        
         <section id="about" class="content-section active">
             <h1 class="section-title">Meet Our Team</h1>
             <div class="profile-grid">
-                <!-- Profile Card 1 -->
+                
                 <div class="profile-card">
                     <div class="profile-image-wrapper">
                         <div class="image-glow"></div>
@@ -438,7 +438,7 @@
                             </div>
                         </div>
                         
-                        <!-- Project Responsibilities -->
+                        
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
                                 <i class="fas fa-tasks"></i> Project Responsibilities
@@ -471,7 +471,7 @@
                     </div>
                 </div>
 
-                <!-- Profile Card 2 -->
+                
                 <div class="profile-card">
                     <div class="profile-image-wrapper">
                         <div class="image-glow"></div>
@@ -507,7 +507,7 @@
                             </div>
                         </div>
                         
-                        <!-- Project Responsibilities -->
+                        
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
                                 <i class="fas fa-tasks"></i> Project Responsibilities
@@ -542,11 +542,11 @@
             </div>
         </section>
 
-        <!-- Contact Section -->
+        
         <section id="contact" class="content-section">
             <h1 class="section-title">Get In Touch</h1>
             <div class="profile-grid">
-                <!-- Contact Card 1 -->
+                
                 <div class="profile-card">
                     <div class="profile-image-wrapper">
                         <div class="image-glow"></div>
@@ -570,7 +570,7 @@
                             </a>
                         </div>
                         
-                        <!-- Project Contributions -->
+                        
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
                                 <i class="fas fa-code"></i> Technical Contributions
@@ -591,7 +591,7 @@
                     </div>
                 </div>
 
-                <!-- Contact Card 2 -->
+                
                 <div class="profile-card">
                     <div class="profile-image-wrapper">
                         <div class="image-glow"></div>
@@ -615,7 +615,7 @@
                             </a>
                         </div>
                         
-                        <!-- Project Contributions -->
+                        
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
                                 <i class="fas fa-palette"></i> Design Contributions
@@ -642,17 +642,17 @@
     <script>
         document.querySelectorAll('.nav-tab').forEach(tab => {
             tab.addEventListener('click', function() {
-                // Remove active class from all tabs
+                
                 document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-                // Add active class to clicked tab
+                
                 this.classList.add('active');
                 
-                // Hide all sections
+                
                 document.querySelectorAll('.content-section').forEach(section => {
                     section.classList.remove('active');
                 });
                 
-                // Show selected section
+                
                 const sectionId = this.getAttribute('data-section');
                 document.getElementById(sectionId).classList.add('active');
             });

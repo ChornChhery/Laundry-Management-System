@@ -1,18 +1,18 @@
 <?php
 session_start();
-require_once("connectDB.php"); // ใช้ PDO
+require_once("connectDB.php"); 
 
 if (!isset($pdo)) {
     die("Database connection not established.");
 }
 
-// Check if user is logged in
+
 if (!isset($_SESSION['username'])) {
     header("Location: index.php");
     exit();
 }
 
-// Create profiles directory if it doesn't exist
+
 $profilesDir = 'assets/images/profiles/';
 if (!file_exists($profilesDir)) {
     mkdir($profilesDir, 0777, true);
@@ -24,7 +24,7 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
 $stmt->execute([$username]);
 $user = $stmt->fetch();
 
-// Fetch user's booking history
+
 $historyStmt = $pdo->prepare("SELECT 
     b.*, 
     w.machine_name,
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     $pdo->beginTransaction();
     try {
-        // Handle password update
+        
         if ($new_password) {
             if ($new_password !== $confirm_password) {
                 throw new Exception("Passwords do not match!");
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$hashed_password, $username]);
         }
         
-        // Handle profile picture upload
+        
         if ($profile_picture && $profile_picture['error'] === 0) {
             $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
             if (!in_array($profile_picture['type'], $allowed_types)) {
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $upload_path = $profilesDir . $new_filename;
             
             if (move_uploaded_file($profile_picture['tmp_name'], $upload_path)) {
-                // Delete old profile picture if exists
+                
                 if ($user['profile_picture'] && file_exists($profilesDir . $user['profile_picture'])) {
                     unlink($profilesDir . $user['profile_picture']);
                 }
@@ -76,16 +76,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $pdo->prepare("UPDATE users SET profile_picture = ? WHERE username = ?");
                 $stmt->execute([$new_filename, $username]);
                 
-                // Log successful upload
+                
                 error_log("Profile picture updated successfully: " . $new_filename);
             } else {
                 throw new Exception("Failed to upload profile picture.");
             }
         }
         
-        // Handle username update
+        
         if ($new_username !== $username) {
-            // Check if new username already exists
+            
             $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND username != ?");
             $checkStmt->execute([$new_username, $username]);
             if ($checkStmt->fetchColumn() > 0) {
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare("UPDATE users SET username = ? WHERE username = ?");
             $stmt->execute([$new_username, $username]);
             
-            // Update bookings table as well
+            
             $stmt = $pdo->prepare("UPDATE bookings SET username = ? WHERE username = ?");
             $stmt->execute([$new_username, $username]);
             
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->commit();
         $success = "Profile updated successfully!";
         
-        // Refresh the page to show updates
+        
         header("Location: profile.php");
         exit();
     } catch (Exception $e) {
@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <?php if ($_SESSION['username'] === 'admin@jamoon'): ?>
-        <!-- Admin Header -->
+        
         <header class="header">
             <div class="logo">
                 <img src="logo.png" alt="Jamoon Laundry">
@@ -148,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </header>
     <?php else: ?>
-        <!-- User Header -->
+        
         <header class="header">
             <div class="logo">
                 <img src="logo.png" alt="Jamoon Laundry">
@@ -201,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
         <form method="POST" action="" enctype="multipart/form-data" class="profile-form">
-            <!-- Hidden file input for profile picture -->
+            
             <input 
                 type="file" 
                 id="profile_picture" 
@@ -234,12 +234,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
 <script>
- // Trigger file input when clicking profile image container
+ 
 document.querySelector('.profile-image-container').addEventListener('click', function() {
     document.getElementById('profile_picture').click();
 });
 
-// Handle file selection and preview
+
 document.getElementById('profile_picture').addEventListener('change', function(e) {
     if (e.target.files && e.target.files[0]) {
         const reader = new FileReader();
@@ -251,7 +251,7 @@ document.getElementById('profile_picture').addEventListener('change', function(e
     }
 });
 
-// Password validation
+
 document.querySelector('.profile-form').addEventListener('submit', function(e) {
     const newPassword = document.getElementById('new_password').value;
     const confirmPassword = document.getElementById('confirm_password').value;

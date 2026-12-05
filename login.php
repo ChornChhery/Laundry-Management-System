@@ -1,8 +1,8 @@
 <?php
 session_start();
-require_once("connectDB.php"); // ใช้ PDO
+require_once("connectDB.php"); 
 
-// ตรวจสอบว่าปุ่มสมัครสมาชิกถูกกดหรือไม่
+
 if (isset($_POST['sign_up'])) {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
@@ -18,7 +18,7 @@ if (isset($_POST['sign_up'])) {
         $message = "Passwords do not match";
         $message_type = "error";
     } else {
-        // ตรวจสอบว่ามี username อยู่ในระบบหรือไม่
+        
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
         $stmt->bindParam(":username", $username);
         $stmt->execute();
@@ -43,7 +43,7 @@ if (isset($_POST['sign_up'])) {
     }
 }
 
-// ตรวจสอบว่าปุ่มเข้าสู่ระบบถูกกดหรือไม่
+
 if (isset($_POST['sign_in'])) {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
@@ -52,7 +52,7 @@ if (isset($_POST['sign_in'])) {
         $message = "Username and password are required";
         $message_type = "error";
     } else {
-        // ตรวจสอบผู้ดูแลระบบ
+        
         if ($username === 'admin@jamoon' && $password === 'jamoon&@jamoon') {
             session_regenerate_id(true);
             $_SESSION['username'] = 'admin@jamoon';
@@ -61,7 +61,7 @@ if (isset($_POST['sign_in'])) {
             exit();
         }
 
-        // ค้นหาผู้ใช้จากฐานข้อมูล
+        
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
         $stmt->bindParam(":username", $username);
         $stmt->execute();
@@ -92,7 +92,7 @@ if (isset($_POST['sign_in'])) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css" />
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Notification Styles */
+        
         .notification {
             position: fixed;
             top: 20px;
@@ -154,7 +154,7 @@ if (isset($_POST['sign_in'])) {
             }
         }
 
-        /* Responsive Styles */
+        
         @media (max-width: 768px) {
             .notification {
                 right: 10px;
@@ -192,7 +192,7 @@ if (isset($_POST['sign_in'])) {
                 display: none;
             }
 
-            /* Mobile toggle buttons */
+            
             .mobile-toggle {
                 display: block;
                 text-align: center;
@@ -334,7 +334,7 @@ if (isset($_POST['sign_in'])) {
             });
         }
 
-        // Mobile toggle functions
+        
         function switchToSignUp() {
             container.classList.add('right-panel-active');
         }
@@ -343,7 +343,7 @@ if (isset($_POST['sign_in'])) {
             container.classList.remove('right-panel-active');
         }
 
-        // Auto-close notification after 3 seconds
+        
         setTimeout(() => {
             const notification = document.getElementById('notification');
             if (notification) {
