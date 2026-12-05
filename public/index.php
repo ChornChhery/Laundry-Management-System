@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+use App\Controllers\AdminController;
+use App\Controllers\AuthController;
+use App\Controllers\BookingController;
+use App\Controllers\DashboardController;
+use App\Controllers\HistoryController;
+use App\Controllers\MachineStatusController;
+use App\Controllers\PageController;
+use App\Controllers\ProfileController;
+use App\Core\Router;
+
+define('BASE_PATH', dirname(__DIR__));
+define('APP_PATH', BASE_PATH . '/app');
+define('PUBLIC_PATH', BASE_PATH . '/public');
+
+require APP_PATH . '/bootstrap.php';
+
+$router = new Router();
+
+$router->add(['GET', 'POST'], ['/', '/index.php', '/index'], [PageController::class, 'index']);
+$router->add(['GET'], ['/about.php', '/about'], [PageController::class, 'about']);
+$router->add(['GET'], ['/finish.html', '/finish', '/finish.php'], [PageController::class, 'finish']);
+
+$router->add(['GET', 'POST'], ['/login.php', '/login'], [AuthController::class, 'index']);
+$router->add(['GET', 'POST'], ['/dashboard.php', '/dashboard'], [DashboardController::class, 'index']);
+$router->add(['GET', 'POST'], ['/booking.php', '/booking'], [BookingController::class, 'index']);
+$router->add(['GET', 'POST'], ['/machine_status.php', '/machine_status'], [MachineStatusController::class, 'index']);
+$router->add(['GET', 'POST'], ['/history.php', '/history'], [HistoryController::class, 'index']);
+$router->add(['GET', 'POST'], ['/profile.php', '/profile'], [ProfileController::class, 'index']);
+$router->add(['GET', 'POST'], ['/admin.php', '/admin'], [AdminController::class, 'index']);
+
+$router->dispatch();

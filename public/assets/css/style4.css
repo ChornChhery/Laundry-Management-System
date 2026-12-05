@@ -1,4 +1,4 @@
-
+﻿
 :root {
     --linear-grad: linear-gradient(to right, #141E30, #243B55);
     --grad-clr1: #141E30;
@@ -302,7 +302,7 @@
 }
 
 .payment-details {
-    background: rgba(248, 249, 250, 0.9) url('logo.png');
+    background: rgba(248, 249, 250, 0.9) url('../images/logo.png');
     background-repeat: no-repeat;
     background-position: center;
     background-size: 50% auto;
@@ -594,7 +594,7 @@
 }
 
 #successMessage {
-    background: rgba(248, 249, 250, 0.9) url('logo.png');
+    background: rgba(248, 249, 250, 0.9) url('../images/logo.png');
     background-repeat: no-repeat;
     background-position: center;
     background-size: 50% auto;

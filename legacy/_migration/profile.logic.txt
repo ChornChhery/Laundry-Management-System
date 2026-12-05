@@ -1,0 +1,118 @@
+<?php
+session_start();
+require_once("connectDB.php"); 
+
+if (!isset($pdo)) {
+    die("Database connection not established.");
+}
+
+
+if (!isset($_SESSION['username'])) {
+    header("Location: index.php");
+    exit();
+}
+
+
+$profilesDir = 'assets/images/profiles/';
+if (!file_exists($profilesDir)) {
+    mkdir($profilesDir, 0777, true);
+    chmod($profilesDir, 0777);
+}
+
+$username = $_SESSION['username'];
+$stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
+$stmt->execute([$username]);
+$user = $stmt->fetch();
+
+
+$historyStmt = $pdo->prepare("SELECT 
+    b.*, 
+    w.machine_name,
+    w.machine_images,
+    m.price_per_use
+FROM bookings b
+JOIN washing_machines w ON b.machine_name = w.machine_name
+JOIN machine_types m ON w.serial_number = m.serial_number
+WHERE b.username = ?
+ORDER BY b.booking_date DESC");
+$historyStmt->execute([$username]);
+$bookings = $historyStmt->fetchAll();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $new_username = $_POST['new_username'] ?? $username;
+    $new_password = $_POST['new_password'] ?? null;
+    $confirm_password = $_POST['confirm_password'] ?? null;
+    $profile_picture = $_FILES['profile_picture'] ?? null;
+    
+    $pdo->beginTransaction();
+    try {
+        
+        if ($new_password) {
+            if ($new_password !== $confirm_password) {
+                throw new Exception("Passwords do not match!");
+            }
+            $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+            $stmt = $pdo->prepare("UPDATE users SET password = ? WHERE username = ?");
+            $stmt->execute([$hashed_password, $username]);
+        }
+        
+        
+        if ($profile_picture && $profile_picture['error'] === 0) {
+            $allowed_types = ['image/jpeg', 'image/png', 'image/gif'];
+            if (!in_array($profile_picture['type'], $allowed_types)) {
+                throw new Exception("Invalid file type. Please upload JPG, PNG or GIF.");
+            }
+            
+            $file_extension = strtolower(pathinfo($profile_picture['name'], PATHINFO_EXTENSION));
+            $new_filename = time() . '_' . $username . '.' . $file_extension;
+            $upload_path = $profilesDir . $new_filename;
+            
+            if (move_uploaded_file($profile_picture['tmp_name'], $upload_path)) {
+                
+                if ($user['profile_picture'] && file_exists($profilesDir . $user['profile_picture'])) {
+                    unlink($profilesDir . $user['profile_picture']);
+                }
+                
+                $stmt = $pdo->prepare("UPDATE users SET profile_picture = ? WHERE username = ?");
+                $stmt->execute([$new_filename, $username]);
+                
+                
+                error_log("Profile picture updated successfully: " . $new_filename);
+            } else {
+                throw new Exception("Failed to upload profile picture.");
+            }
+        }
+        
+        
+        if ($new_username !== $username) {
+            
+            $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND username != ?");
+            $checkStmt->execute([$new_username, $username]);
+            if ($checkStmt->fetchColumn() > 0) {
+                throw new Exception("Username already exists!");
+            }
+            
+            $stmt = $pdo->prepare("UPDATE users SET username = ? WHERE username = ?");
+            $stmt->execute([$new_username, $username]);
+            
+            
+            $stmt = $pdo->prepare("UPDATE bookings SET username = ? WHERE username = ?");
+            $stmt->execute([$new_username, $username]);
+            
+            $_SESSION['username'] = $new_username;
+        }
+        
+        $pdo->commit();
+        $success = "Profile updated successfully!";
+        
+        
+        header("Location: profile.php");
+        exit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        $error = "Update failed: " . $e->getMessage();
+        error_log("Profile update error: " . $e->getMessage());
+    }
+}
+?>
+

@@ -33,7 +33,10 @@ Then open **http://localhost:8000**
 | `Dockerfile` | Builds `php:8.2-apache` with the `pdo_mysql` extension. |
 | `php-uploads.ini` | Raises upload limits to 10 MB and enables dev error display. |
 | `.dockerignore` | Keeps large media and `.git` out of the build context. |
-| `connectDB.php` | Reads `DB_*` environment variables, falling back to XAMPP defaults. |
+| `app/` | MVC application code: controllers, services, repositories, views, core, and config. |
+| `public/` | Web root: front controller (`index.php`), `.htaccess`, and all CSS/JS/image assets. |
+
+Apache's `DocumentRoot` is set to `/var/www/html/public` so only the front controller and public assets are served.
 
 Port mapping:
 
@@ -209,27 +212,23 @@ docker compose up -d
 
 ---
 
-## 10. Optional: run without Docker (XAMPP)
+## 10. Optional: run without Docker
 
-`connectDB.php` still falls back to XAMPP defaults, so the same code works under XAMPP.
+The app needs the web server DocumentRoot to point at `public/`, because `public/index.php` is the front controller.
 
-1. Install XAMPP (Apache + MySQL + PHP).
-2. Copy this folder to `C:\xampp\htdocs\Laundry-Management-System`.
-3. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-4. Open http://localhost/phpmyadmin, create database `jamoon_laundry` (collation `utf8mb4_unicode_ci`).
-5. Import `jamoon_laundry.sql`.
-6. Open http://localhost/Laundry-Management-System/.
+**PHP built-in server (quickest):**
 
-XAMPP defaults used by the fallback:
-
-```php
-DB_HOST=localhost
-DB_USERNAME=root
-DB_PASSWORD=
-DB_NAME=jamoon_laundry
+```powershell
+$env:DB_HOST="127.0.0.1"
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD=""
+$env:DB_NAME="jamoon_laundry"
+php -S localhost:8000 -t public
 ```
 
-> If you set `DB_*` environment variables, they override the fallback.
+**XAMPP Apache:** create a virtual host whose `DocumentRoot` is `D:\Laundry-Management-System\public`, or temporarily change Apache's `DocumentRoot` to that folder, then restart Apache. MySQL must have `jamoon_laundry` imported from `jamoon_laundry.sql`.
+
+Database settings live in `app/Config/config.php` and fall back to XAMPP defaults (`localhost`, `root`, empty password). The `DB_HOST`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` environment variables override them.
 
 ---
 
@@ -252,7 +251,7 @@ DB_NAME=jamoon_laundry
 
 ## 12. Security notes for this local setup
 
-- The `admin` shortcut and credentials in `login.php` are intended for **development only**.
+- The hardcoded admin credentials in `app/Services/AuthService.php` are intended for **development only**.
 - DB credentials (`root/root`, `jamoon/jamoon`) and port mappings are for **local use only**.
 - Before exposing the app, at minimum:
   1. move admin authentication to the `users.role` column,
@@ -270,5 +269,10 @@ DB_NAME=jamoon_laundry
 - `connectDB.php` was made environment-aware (Docker + XAMPP).
 - `washing_machines.status` enum was extended with `ไม่ใช้งาน` and `กำลังใช้งาน`, which the admin code uses.
 - PHP lint and page smoke tests were run after cleanup; the stripped SQL was re-imported into a scratch database successfully.
+- The application was rewritten into an MVC structure under `app/` with a single front controller at `public/index.php`; Apache now serves `public/` as the document root.
+- The previous procedural pages were moved to `legacy/` for reference.
+- Added `ON UPDATE CASCADE` to `bookings_ibfk_1` so profile username changes work.
+- Fixed the dashboard revenue query typo (`เสร็จสิ้น`).
+- Set MariaDB to `+07:00` so DB `NOW()` and PHP `Asia/Bangkok` agree during booking-window checks.
 
 > A backup of the pre-cleanup project is at `C:\Users\Dell\AppData\Local\Temp\opencode\laundry-backup` (temporary).

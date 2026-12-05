@@ -7,7 +7,7 @@
 Developed using PHP and MySQL, the project focuses on solving real operational problems such as machine availability conflicts, inefficient manual booking, and lack of usage tracking. It provides both user-facing features for seamless booking and monitoring, and administrative tools for managing machines, users, and operational data.
 
 Originally created as a junior-year university project, Jamoon Laundry goes beyond an academic assignment. It represents a practical solution, a skill-building exercise before internship, and a foundation for a scalable system with potential for future real-world and business application.
-> **Live Demo**: Access the system at `http://localhost/Laundry-Management-System`
+> **Live Demo (local)**: Access the system at `http://localhost:8000`
 
 ## 🌐 Live Deployment
 
@@ -76,9 +76,11 @@ Hosted on **InfinityFree** hosting platform - a free web hosting service.
 ## 🚀 Quick Installation Guide
 
 ### Prerequisites
-- **XAMPP** (Apache, MySQL, PHP)
+- **Docker Desktop** (recommended), or PHP 8.2+ with MySQL/MariaDB for manual setup
 - **Web Browser** (Chrome, Firefox, Edge recommended)
 - **Text Editor** (VS Code, Sublime Text, etc.)
+
+> **Recommended (Docker):** run `docker compose up -d --build` from the project folder, then open http://localhost:8000. See `RUNNING.md` for details. The XAMPP steps below are optional.
 
 ### Step-by-Step Setup
 
@@ -123,9 +125,9 @@ mv Laundry-Management-System C:\xampp\htdocs\Laundry-Management-System
 3. Ensure all files are in the correct directory structure
 
 **Verify File Placement:**
-- `C:\xampp\htdocs\Laundry-Management-System\index.php` ✅
+- `C:\xampp\htdocs\Laundry-Management-System\public\index.php` ✅ (Apache DocumentRoot must point to `public`)
+- `C:\xampp\htdocs\Laundry-Management-System\app\` ✅
 - `C:\xampp\htdocs\Laundry-Management-System\jamoon_laundry.sql` ✅
-- `C:\xampp\htdocs\Laundry-Management-System\connectDB.php` ✅
 
 #### 3. Database Setup Options
 
@@ -184,18 +186,16 @@ mv Laundry-Management-System C:\xampp\htdocs\Laundry-Management-System
 
 #### 4. Verify Database Connection Configuration
 
-The system is pre-configured for XAMPP defaults. Verify `connectDB.php` contains:
+Database settings live in `app/Config/config.php` and read environment variables, falling back to XAMPP defaults:
 
 ```php
-<?php
-// XAMPP Default Settings (Should match your installation)
-define('DB_HOST', 'localhost');      // Database server hostname
-define('DB_USERNAME', 'root');       // Database username
-define('DB_PASSWORD', '');           // Database password (empty for XAMPP)
-define('DB_NAME', 'jamoon_laundry'); // Database name
-define('DB_CHARSET', 'utf8mb4');     // Character set for full Unicode support
-?>
+'host' => getenv('DB_HOST') ?: 'localhost',
+'name' => getenv('DB_NAME') ?: 'jamoon_laundry',
+'user' => getenv('DB_USERNAME') !== false ? getenv('DB_USERNAME') : 'root',
+'pass' => getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '',
 ```
+
+For Docker, these values are set in `docker-compose.yml`. For XAMPP, either rely on the defaults above or set the `DB_*` environment variables.
 
 **Troubleshooting Connection Issues:**
 - Ensure XAMPP Apache and MySQL services are **running**
@@ -221,8 +221,9 @@ For proper file uploads and image handling:
 **Access the Application:**
 Open your browser and visit:
 ```
-http://localhost/Laundry-Management-System/
+http://localhost:8000/
 ```
+(For XAMPP, open the URL mapped to the `public` folder.)
 
 **Expected Behavior:**
 - You should see the Jamoon Laundry homepage with video background
@@ -232,11 +233,11 @@ http://localhost/Laundry-Management-System/
 **Quick Verification Tests:**
 1. **Database Connection**: Login page should load without errors
 2. **Admin Access**: Login with `admin@jamoon` / `jamoon&@jamoon`
-3. **User Access**: Login with `user@test` / `password`
-4. **Machine Display**: Dashboard should show 3 washing machines
+3. **User Access**: Register a new account with the sign-up form
+4. **Machine Display**: Dashboard should show 6 washing machines
 
 **Common First-Time Issues:**
-- ❌ **404 Error**: Check file placement in `htdocs` folder
+- ❌ **404 Error**: Confirm Apache's DocumentRoot points at the `public` folder
 - ❌ **Database Error**: Verify `jamoon_laundry.sql` was imported
 - ❌ **Permission Denied**: Check folder permissions as described above
 - ❌ **White Screen**: Enable PHP error display in XAMPP php.ini
@@ -246,10 +247,6 @@ http://localhost/Laundry-Management-System/
 **Admin Account (Pre-configured):**
 - Username: `admin@jamoon`
 - Password: `jamoon&@jamoon`
-
-**Test User Account (Pre-loaded):**
-- Username: `user@test`
-- Password: `password`
 
 **Creating New Users:**
 - Users can register through the registration page
@@ -276,33 +273,26 @@ http://localhost/Laundry-Management-System/
 ## 📁 Project Structure
 ```
 Laundry-Management-System/
-├── index.php              # Landing page with login option
-├── login.php              # Authentication system
-├── dashboard.php          # User main dashboard
-├── admin.php              # Administrator panel
-├── booking.php            # Machine booking interface
-├── machine_status.php     # Real-time status monitoring
-├── profile.php            # User profile management
-├── history.php            # Booking history viewer
-├── about.php              # About page
-├── connectDB.php          # Database connection handler
-├── jamoon_laundry.sql     # ✅ COMPLETE DATABASE DUMP WITH SAMPLE DATA (Alternative setup option)
-├── update_schema.sql      # Database updates/migrations
-├── style.css              # Main stylesheet
-├── style1.css             # Additional styles
-├── style2.css             # Additional styles
-├── style3.css             # Additional styles
-├── style4.css             # Additional styles
-├── style5.css             # Additional styles
-├── admin_styles.css       # Admin panel styling
-├── admin_scripts.js       # Admin JavaScript functionality
-├── logo.png               # Brand logo
-├── preview.mp4            # Homepage background video
-├── user.png               # Default user avatar
-├── washing-machine.png    # Machine icon
-├── jame.JPG              # Additional images
-├── moon.JPG              # Additional images
-└── README.md             # This documentation
+├── app/
+│   ├── Config/config.php        # Environment-aware database config
+│   ├── Controllers/             # Page and action controllers
+│   ├── Core/                    # Router, Database, Auth, Session, View, etc.
+│   ├── Repositories/            # SQL and data access
+│   ├── Services/                # Business logic (auth, bookings, machines)
+│   ├── Support/helpers.php      # Shared helpers
+│   ├── Views/pages/             # HTML views
+│   └── bootstrap.php            # Autoloader and session bootstrap
+├── public/
+│   ├── index.php                # Front controller and router
+│   ├── .htaccess                # Rewrites existing .php URLs to index.php
+│   └── assets/                  # CSS, JS, images, and video
+├── legacy/                      # Previous procedural pages kept for reference
+├── jamoon_laundry.sql           # Database schema and sample data
+├── Dockerfile
+├── docker-compose.yml
+├── php-uploads.ini
+├── RUNNING.md
+└── README.md
 ```
 
 ## 🗃️ Database Schema Information
@@ -392,8 +382,8 @@ If you prefer a complete database dump with real sample data:
 
 | Component | Version | Purpose |
 |-----------|---------|---------|
-| **PHP** | 7.4+ | Server-side logic and processing |
-| **MySQL** | 5.7+ | Data storage and management |
+| **PHP** | 8.2+ | Server-side logic and processing |
+| **MariaDB** | 11.4+ | Data storage and management |
 | **Apache** | 2.4+ | Web server |
 | **HTML** | 5 | Page structure |
 | **CSS** | 3 | Styling and layout |
@@ -409,7 +399,7 @@ If you prefer a complete database dump with real sample data:
 
 **Solutions**:
 1. Verify XAMPP MySQL service is **running** (green light)
-2. Check `connectDB.php` configuration matches XAMPP defaults
+2. Check `app/Config/config.php` (and any `DB_*` environment variables) matches your database
 3. Confirm database name is exactly `jamoon_laundry`
 4. Ensure `jamoon_laundry.sql` was imported successfully
 5. Restart Apache and MySQL services in XAMPP Control Panel
@@ -431,9 +421,9 @@ If you prefer a complete database dump with real sample data:
 **Symptom**: Invalid username/password errors
 
 **Solutions**:
-1. **Check which SQL file you imported**:
-   - If using `jamoon_laundry.sql`: Use `admin@jamoon` / `jamoon&@jamoon` OR `user@test` / `password`
-   - If using `jamoon_laundry.sql`: Use `admin@jamoon` / `jamoon&@jamoon` OR `jame` / actual password OR `jame1` / actual password
+1. **Use the configured admin account**:
+   - `admin@jamoon` / `jamoon&@jamoon`
+   - Register additional users with the sign-up form (`jame`, `jame1`, `jame2` have hashed passwords that are not documented)
 2. Check if users exist in database:
    ```sql
    SELECT username, role FROM users;

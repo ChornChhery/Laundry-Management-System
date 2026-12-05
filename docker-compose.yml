@@ -2,6 +2,7 @@ services:
   db:
     image: mariadb:11.4
     restart: unless-stopped
+    command: --default-time-zone=+07:00
     environment:
       MARIADB_ROOT_PASSWORD: root
       MARIADB_DATABASE: jamoon_laundry
@@ -26,6 +27,7 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      TZ: Asia/Bangkok
       DB_HOST: db
       DB_USERNAME: jamoon
       DB_PASSWORD: jamoon

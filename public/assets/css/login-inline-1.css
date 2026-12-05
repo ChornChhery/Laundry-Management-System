@@ -1,0 +1,144 @@
+
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            z-index: 10000;
+            animation: slideIn 0.4s ease-out, fadeOut 0.4s ease-in 2.6s;
+            max-width: 400px;
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .notification i {
+            font-size: 20px;
+        }
+
+        .notification .close-btn {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 20px;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .notification .close-btn:hover {
+            opacity: 1;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(400px);
+            }
+        }
+
+        
+        @media (max-width: 768px) {
+            .notification {
+                right: 10px;
+                left: 10px;
+                max-width: calc(100% - 20px);
+            }
+
+            header h2 {
+                font-size: 1.5rem;
+            }
+
+            .container {
+                max-width: 100%;
+                min-height: auto;
+            }
+
+            .overlay-container {
+                display: none;
+            }
+
+            .form-container {
+                width: 100%;
+                position: static;
+            }
+
+            .sign-up-container {
+                display: none;
+            }
+
+            .container.right-panel-active .sign-up-container {
+                display: block;
+            }
+
+            .container.right-panel-active .sign-in-container {
+                display: none;
+            }
+
+            
+            .mobile-toggle {
+                display: block;
+                text-align: center;
+                margin-top: 20px;
+                color: #666;
+            }
+
+            .mobile-toggle button {
+                background: none;
+                border: none;
+                color: #667eea;
+                font-weight: 600;
+                cursor: pointer;
+                text-decoration: underline;
+                font-size: 14px;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-toggle {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            .form-container form {
+                padding: 30px;
+            }
+
+            .form-container h1 {
+                font-size: 1.8rem;
+            }
+
+            button {
+                padding: 12px 45px;
+            }
+        }
+    

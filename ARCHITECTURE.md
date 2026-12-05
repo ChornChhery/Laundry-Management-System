@@ -88,7 +88,7 @@ flowchart LR
 
 - The DB volume (`db_data`) persists data.
 - `jamoon_laundry.sql` is executed **only when the volume is empty** (Docker entrypoint behavior).
-- `connectDB.php` reads `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` from the environment, falling back to XAMPP defaults (`localhost`, `root`, empty password).
+- `app/Config/config.php` reads `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` from the environment, falling back to XAMPP defaults (`localhost`, `root`, empty password). `app/Core/Database.php` creates the PDO connection.
 
 ---
 
@@ -261,7 +261,26 @@ stateDiagram-v2
 
 ## 9. Module / file map
 
-| File | Layer (current) | Responsibility |
+### Implemented MVC (current)
+
+| File | Layer | Responsibility |
+|---|---|---|
+| `public/index.php` | Front controller | Defines paths, boots the app, registers routes, dispatches. |
+| `public/.htaccess` | Web server | Rewrites non-file requests to `index.php`. |
+| `app/bootstrap.php` | Bootstrap | PSR-4 autoloader + session start. |
+| `app/Config/config.php` | Config | Environment-aware DB/app config. |
+| `app/Core/` | Infrastructure | `Router`, `Database`, `Auth`, `Session`, `Request`, `Response`, `View`, `Csrf`. |
+| `app/Controllers/` | Controllers | `Page`, `Auth`, `Dashboard`, `Booking`, `MachineStatus`, `History`, `Profile`, `Admin`. |
+| `app/Services/` | Services | `AuthService`, `BookingService`, `MachineService`. |
+| `app/Repositories/` | Repositories | `UserRepository`, `MachineRepository`, `BookingRepository`, `StatsRepository`. |
+| `app/Views/pages/` | Views | HTML pages rendered by `View::render()`. |
+| `public/assets/` | Presentation | CSS, JS, images, video. |
+| `jamoon_laundry.sql` | Data | Schema + seed data. |
+| `legacy/` | Reference | Pre-rewrite procedural pages and extracted logic. |
+
+### Pre-rewrite page map (moved to `legacy/`)
+
+| File | Layer (before rewrite) | Responsibility |
 |---|---|---|
 | `index.php` | Public page | Landing page with background video and login CTA. |
 | `login.php` | Auth controller | Registration (hashed password) + login. Hardcoded admin shortcut, otherwise `password_verify`. Creates session. |
@@ -304,14 +323,14 @@ stateDiagram-v2
 
 | Control | Status |
 |---|---|
-| SQL injection | Mostly mitigated via PDO prepared statements. `admin.php` builds partial `WHERE` clauses with `PDO::quote()` — acceptable but should be parameterised. |
+| SQL injection | Mitigated via PDO prepared statements in all repositories, including bound parameters for admin filters. |
 | Password storage | `password_hash(PASSWORD_DEFAULT)` for registered users. Legacy/admin rows may be plaintext; login has a hardcoded admin credential check. |
-| Session auth | `session_start()`, `$_SESSION['username']` / `role`; pages redirect unauthenticated users. |
-| Admin authorization | `$_SESSION['username'] === 'admin@jamoon'` (string check, not a stable role check). |
-| CSRF | **Not implemented** despite README claims. |
-| XSS | Mixed: many values are `echo`ed without `htmlspecialchars`. Needs auditing. |
+| Session auth | `session_start()` via `App\Core\Session`; `App\Core\Auth` centralizes login/logout and guards. |
+| Admin authorization | `App\Core\Auth::isAdmin()` checks the `admin` role and the `admin@jamoon` legacy account. |
+| CSRF | `App\Core\Csrf` infrastructure exists but is **not enforced** yet. |
+| XSS | Mixed: many views still `echo` values without `htmlspecialchars`. Needs auditing. |
 | File upload | Profile avatar checks MIME type; machine image upload does **not** validate type/size beyond PHP limits. |
-| Secrets | Admin credentials hardcoded in `login.php`; DB creds now env-aware with XAMPP fallback. |
+| Secrets | Admin credentials hardcoded in `app/Services/AuthService.php`; DB config is env-aware with XAMPP fallback. |
 
 ---
 
@@ -332,8 +351,18 @@ stateDiagram-v2
 - **No tests, linting, migrations, or CI.**
 - **Polling-based realtime** (15–30 s) instead of push; timers run client-side and can drift.
 - **CSS duplication** across `style*.css`; large inline `<style>`/`<script>` blocks.
-- **Known code bug**: `dashboard.php` uses `'เสร้จสิ้น'` (misspelled) in the admin revenue query, so revenue may show 0. Correct value is `'เสร็จสิ้น'`.
+- **Known code bug**: `dashboard.php` used `'เสร้จสิ้น'` (misspelled) in the admin revenue query; fixed to `'เสร็จสิ้น'` in the MVC rewrite.
 - Uploaded files live under the web root with executable-script risk if misconfigured.
+
+### Resolved by the MVC rewrite
+
+- Fat page controllers were split into controllers → services → repositories.
+- Shared booking-expiry logic is centralized in `BookingRepository::expireStale()`.
+- Auth/role guards are centralized in `App\Core\Auth`.
+- Dashboard revenue typo was fixed.
+- Server-side username rename now works via `ON UPDATE CASCADE` on `bookings_ibfk_1`.
+- MariaDB and PHP now share the `+07:00` / `Asia/Bangkok` timezone.
+- Legacy procedural files were moved to `legacy/`.
 
 ---
 
