@@ -21,10 +21,10 @@
         </nav>
         <div class="profile-section">
             <div class="profile-image" onclick="window.location.href='profile.php'">
-                <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
             </div>
             <div class="profile-info">
-                <span class="username"><?php echo $_SESSION['username']; ?></span>
+                <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
@@ -60,17 +60,17 @@
             <div class="booking-grid">
                 <?php foreach ($bookings as $booking): ?>
                     <div class="booking-card" 
-                        data-status="<?php echo $booking['usage_status']; ?>" 
-                        data-machine-status="<?php echo $booking['machine_status']; ?>">
-                        <img src="<?php echo $booking['machine_images']; ?>" alt="Machine" class="booking-image">
+                        data-status="<?php echo e($booking['usage_status']); ?>" 
+                        data-machine-status="<?php echo e($booking['machine_status']); ?>">
+                        <img src="<?php echo e($booking['machine_images']); ?>" alt="Machine" class="booking-image">
                         <div class="booking-details">
                             <div class="booking-reference">
-                                Ref: <?php echo $booking['booking_reference']; ?>
+                                Ref: <?php echo e($booking['booking_reference']); ?>
                             </div>
                             <div class="booking-status status-<?php echo $booking['usage_status']; ?>">
                                 <?php echo ucfirst($booking['usage_status']); ?>
                             </div>
-                            <h3><?php echo $booking['machine_name']; ?></h3>
+                            <h3><?php echo e($booking['machine_name']); ?></h3>
                             <div class="booking-info">
                                 <div class="booking-date" data-booking-time="<?php echo $booking['booking_date']; ?>">
                                     Date: <?php echo date('F j, Y, g:i a', strtotime($booking['booking_date'])); ?>

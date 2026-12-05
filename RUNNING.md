@@ -19,9 +19,10 @@ Then open **http://localhost:8000**
 | Login | Username | Password |
 |---|---|---|
 | Admin | `admin@jamoon` | `jamoon&@jamoon` |
+| Test user | `user@test` | `password` |
 | New user | use the **Sign up** form | (your choice, min 6 chars) |
 
-> The seeded users `jame`, `jame1`, `jame2` have hashed passwords that are not documented. Register a new account or use the admin login.
+> The seeded users `jame`, `jame1`, `jame2` have hashed passwords that are not documented. Use `user@test` / `password` for regular-user testing, or register a new account.
 
 ---
 
@@ -251,14 +252,15 @@ Database settings live in `app/Config/config.php` and fall back to XAMPP default
 
 ## 12. Security notes for this local setup
 
-- The hardcoded admin credentials in `app/Services/AuthService.php` are intended for **development only**.
+- The hardcoded admin credentials in `app/Services/AuthService.php` and the `user@test` account are intended for **development only**.
+- CSRF protection is enforced for every POST. Forms include a hidden `_csrf` field; the layout injects a CSRF meta tag and a `fetch` wrapper that adds `X-CSRF-Token` to POST requests. Invalid/missing tokens get a JSON `403` for AJAX or a redirect with a flash message for normal forms.
+- PHP sessions are stored in the named volume `php_sessions` (`/var/lib/php/sessions`), so logins survive `docker compose up --force-recreate web`.
 - DB credentials (`root/root`, `jamoon/jamoon`) and port mappings are for **local use only**.
 - Before exposing the app, at minimum:
   1. move admin authentication to the `users.role` column,
   2. hash the admin password,
-  3. add CSRF tokens to POST actions,
-  4. use strong DB passwords and remove hardcoded credentials,
-  5. keep uploaded files out of the executable web root.
+  3. use strong DB passwords and remove hardcoded credentials,
+  4. keep uploaded files out of the executable web root.
 
 ---
 

@@ -22,10 +22,10 @@
         </nav>
         <div class="profile-section">
             <div class="profile-image" onclick="window.location.href='profile.php'">
-                <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
             </div>
             <div class="profile-info">
-                <span class="username"><?php echo $_SESSION['username']; ?></span>
+                <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
@@ -35,10 +35,10 @@
         <?php if ($machine): ?>
             <div class="machine-details">
                 <div class="machine-image">
-                    <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>">
+                    <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
                 </div>
                 <div class="machine-info">
-                    <h2><?php echo $machine['machine_name']; ?></h2>
+                    <h2><?php echo e($machine['machine_name']); ?></h2>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
                     <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
@@ -70,7 +70,7 @@
                         </div>
                     <?php else: ?>
                         <div class="machine-timer">
-                            <p class="status-text"><?php echo $machine['status']; ?></p>
+                            <p class="status-text"><?php echo e($machine['status']); ?></p>
                             <?php if ($machine['remaining_minutes'] > 0): ?>
                                 <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
                                     $minutes = floor($machine['remaining_minutes']);

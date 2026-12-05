@@ -9,6 +9,8 @@ use App\Controllers\HistoryController;
 use App\Controllers\MachineStatusController;
 use App\Controllers\PageController;
 use App\Controllers\ProfileController;
+use App\Core\Csrf;
+use App\Core\Request;
 use App\Core\Router;
 
 define('BASE_PATH', dirname(__DIR__));
@@ -16,6 +18,10 @@ define('APP_PATH', BASE_PATH . '/app');
 define('PUBLIC_PATH', BASE_PATH . '/public');
 
 require APP_PATH . '/bootstrap.php';
+
+if (Request::method() === 'POST') {
+    Csrf::verify();
+}
 
 $router = new Router();
 

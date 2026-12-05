@@ -9,7 +9,7 @@
 
 Jamoon Laundry is a **server-rendered PHP 8 web application** backed by **MariaDB/MySQL**, packaged for local use with **Docker Compose** (and optionally XAMPP). Users register/login, view washing machines, book one, and start a wash within a 30-minute window. Admins manage machines, users, and usage/revenue statistics.
 
-The current code is intentionally simple: each page (`dashboard.php`, `booking.php`, …) is a **page controller** that mixes PHP logic, SQL, HTML, CSS, and JavaScript. It works, but the recommended target is a lightweight **layered MVC** structure (Section 13).
+The application now uses a lightweight layered MVC structure: a front controller and router dispatch to controllers, which call services and repositories, then render views. The original procedural pages are kept under `legacy/` for reference.
 
 ---
 
@@ -17,7 +17,7 @@ The current code is intentionally simple: each page (`dashboard.php`, `booking.p
 
 | Aspect | Current implementation |
 |---|---|
-| Language | PHP 8.2 (procedural, page-per-file) |
+| Language | PHP 8.2 (layered MVC, front controller) |
 | Database | MariaDB 11.4 / MySQL 8 compatible |
 | DB access | PDO with prepared statements |
 | Auth | PHP sessions + `password_hash` / `password_verify` |
@@ -325,9 +325,9 @@ stateDiagram-v2
 |---|---|
 | SQL injection | Mitigated via PDO prepared statements in all repositories, including bound parameters for admin filters. |
 | Password storage | `password_hash(PASSWORD_DEFAULT)` for registered users. Legacy/admin rows may be plaintext; login has a hardcoded admin credential check. |
-| Session auth | `session_start()` via `App\Core\Session`; `App\Core\Auth` centralizes login/logout and guards. |
+| Session auth | `session_start()` via `App\Core\Session`; `App\Core\Auth` centralizes login/logout and guards. Sessions persist in the `php_sessions` Docker volume. |
 | Admin authorization | `App\Core\Auth::isAdmin()` checks the `admin` role and the `admin@jamoon` legacy account. |
-| CSRF | `App\Core\Csrf` infrastructure exists but is **not enforced** yet. |
+| CSRF | Enforced globally for POST: hidden `_csrf` fields, an injected meta token, and a `fetch` wrapper adding `X-CSRF-Token`. Invalid tokens return JSON 403 (AJAX) or redirect with a flash (forms). |
 | XSS | Mixed: many views still `echo` values without `htmlspecialchars`. Needs auditing. |
 | File upload | Profile avatar checks MIME type; machine image upload does **not** validate type/size beyond PHP limits. |
 | Secrets | Admin credentials hardcoded in `app/Services/AuthService.php`; DB config is env-aware with XAMPP fallback. |
@@ -344,14 +344,12 @@ stateDiagram-v2
 - Docker packaging makes it reproducible.
 
 ### Weaknesses
-- **Fat page controllers**: SQL + business rules + HTML + CSS + JS in one file (`dashboard.php` is ~2,200 lines).
-- **Duplicated logic**: booking-expiry SQL is copy-pasted in 4+ pages; status transitions scattered.
-- **No CSRF, no centralized auth/role guard, no consistent output escaping.**
+- **Fat views and scripts**: dashboard/admin views still contain large inline CSS/JS blocks.
+- **No consistent output escaping**: many views still `echo` values without `htmlspecialchars`.
 - **Admin is a username string**, and admin credentials are hardcoded; the seeded admin password is plaintext.
 - **No tests, linting, migrations, or CI.**
 - **Polling-based realtime** (15–30 s) instead of push; timers run client-side and can drift.
-- **CSS duplication** across `style*.css`; large inline `<style>`/`<script>` blocks.
-- **Known code bug**: `dashboard.php` used `'เสร้จสิ้น'` (misspelled) in the admin revenue query; fixed to `'เสร็จสิ้น'` in the MVC rewrite.
+- **CSS duplication** across `style*.css`.
 - Uploaded files live under the web root with executable-script risk if misconfigured.
 
 ### Resolved by the MVC rewrite
@@ -439,14 +437,16 @@ laundry-management-system/
 ### Key improvements the target design enables
 
 1. **One source of truth** for the 30-minute expiry and status transitions (`BookingService`), called from any page or a scheduled command.
-2. **CSRF tokens** and a single `Auth::requireUser()` / `Auth::requireAdmin()` guard.
+2. **CSRF protection** (implemented) and a single `Auth::requireUser()` / `Auth::requireAdmin()` guard.
 3. **Role-based admin** (`users.role = 'admin'`) instead of a username string; remove hardcoded admin credentials.
-4. **Consistent escaping** in views; remove inline SQL from templates.
+4. **Consistent escaping** in views (partially implemented; remaining views need auditing); remove inline SQL from templates.
 5. **Migrations + seeds** instead of a monolithic `.sql` dump.
 6. **Automated tests** for the booking state machine (the riskiest part).
 7. **Optional realtime upgrade**: replace polling with SSE or WebSocket (e.g., Ratchet/Soketi) once the service layer is in place.
 
 ### Phased migration roadmap
+
+> Phases 1–3 are complete in the current MVC rewrite; remaining phases are optional hardening.
 
 | Phase | Work | Risk |
 |---|---|---|
@@ -461,14 +461,11 @@ laundry-management-system/
 
 ## 13. Known issues to fix (independent of redesign)
 
-1. `dashboard.php` admin revenue query uses `'เสร้จสิ้น'` instead of `'เสร็จสิ้น'`.
-2. Admin authentication relies on a hardcoded username/password and a username string check.
-3. No CSRF protection on POST actions (`booking`, `dashboard`, `admin`, `profile`, `machine_status`).
-4. Machine image upload lacks MIME/extension validation.
-5. Booking-expiry SQL is duplicated across pages — drift risk.
-6. Inconsistent output escaping (XSS risk) in views.
-7. Uploaded files are stored inside the web root.
-8. No automated tests or migrations.
+1. Admin authentication relies on a hardcoded username/password and a username string check.
+2. Machine image upload lacks MIME/extension validation.
+3. Inconsistent output escaping (XSS risk) in views.
+4. Uploaded files are stored inside the web root.
+5. No automated tests or migrations.
 
 ---
 

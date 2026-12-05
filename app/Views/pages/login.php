@@ -16,7 +16,7 @@
         <h2> Jamoon Laundry !</h2>
     </header>
 
-    <?php if (isset($message)) { ?>
+    <?php if (!empty($message)) { ?>
         <div class="notification <?php echo $message_type; ?>" id="notification">
             <i class="fas <?php echo $message_type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'; ?>"></i>
             <span><?php echo htmlspecialchars($message); ?></span>
@@ -27,6 +27,7 @@
     <div class="container">
         <div class="form-container sign-up-container">
             <form method="POST">
+                <?php echo \App\Core\Csrf::field(); ?>
                 <h1>Create Account</h1>
                 <span>or use your username for registration</span>
  
@@ -52,6 +53,7 @@
  
         <div class="form-container sign-in-container">
             <form method="POST">
+                <?php echo \App\Core\Csrf::field(); ?>
                 <h1>Login here</h1>
                 <span>or use your username</span>
                 <div class="infield">

@@ -120,7 +120,17 @@ class MachineService
             throw new Exception('Failed to create upload directory');
         }
 
-        $fileName = time() . '_' . basename((string) $file['name']);
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/gif'  => 'gif',
+        ];
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']) ?: '';
+        if (!isset($allowedTypes[$mime])) {
+            throw new Exception('Invalid image type. Please upload JPG, PNG or GIF.');
+        }
+
+        $fileName = time() . '_' . bin2hex(random_bytes(4)) . '.' . $allowedTypes[$mime];
         if (!move_uploaded_file((string) $file['tmp_name'], $dir . '/' . $fileName)) {
             throw new Exception('Failed to upload image');
         }

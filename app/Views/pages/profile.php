@@ -21,10 +21,10 @@
             </nav>
             <div class="profile-section">
                 <div class="profile-image">
-                    <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                    <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
                 </div>
                 <div class="profile-info">
-                    <span class="username"><?php echo $_SESSION['username']; ?></span>
+                    <span class="username"><?php echo e($_SESSION['username']); ?></span>
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
@@ -43,10 +43,10 @@
             </nav>
             <div class="profile-section">
                 <div class="profile-image">
-                    <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                    <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
                 </div>
                 <div class="profile-info">
-                    <span class="username"><?php echo $_SESSION['username']; ?></span>
+                    <span class="username"><?php echo e($_SESSION['username']); ?></span>
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
@@ -56,17 +56,17 @@
 
     <div class="profile-container">
         <?php if (isset($success)): ?>
-            <div class="message success"><?php echo $success; ?></div>
+            <div class="message success"><?php echo e($success); ?></div>
         <?php endif; ?>
         
         <?php if (isset($error)): ?>
-            <div class="message error"><?php echo $error; ?></div>
+            <div class="message error"><?php echo e($error); ?></div>
         <?php endif; ?>
 
         <div class="profile-header">
             <div class="profile-image-container">
                 <img 
-                    src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" 
+                    src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" 
                     alt="Profile Picture"
                     class="profile-picture"
                     id="preview-image"
@@ -83,6 +83,7 @@
 
 
         <form method="POST" action="" enctype="multipart/form-data" class="profile-form">
+            <?php echo \App\Core\Csrf::field(); ?>
             
             <input 
                 type="file" 

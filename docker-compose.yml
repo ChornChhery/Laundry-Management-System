@@ -26,6 +26,7 @@ services:
       - "8000:80"
     volumes:
       - .:/var/www/html
+      - php_sessions:/var/lib/php/sessions
     environment:
       TZ: Asia/Bangkok
       DB_HOST: db
@@ -38,3 +39,4 @@ services:
 
 volumes:
   db_data:
+  php_sessions:

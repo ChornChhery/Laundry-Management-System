@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Session;
 use App\Core\View;
 use App\Services\AuthService;
 
@@ -15,6 +16,12 @@ class AuthController
     {
         $message = '';
         $message_type = '';
+
+        $csrfError = Session::getFlash('csrf_error');
+        if ($csrfError) {
+            $message = $csrfError;
+            $message_type = 'error';
+        }
 
         if (Request::isPost()) {
             $auth = new AuthService();

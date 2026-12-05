@@ -41,13 +41,19 @@ class ProfileController
                 }
 
                 if ($profilePicture && ($profilePicture['error'] ?? 1) === 0) {
-                    $allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
-                    if (!in_array($profilePicture['type'] ?? '', $allowedTypes, true)) {
+                    $allowedTypes = [
+                        'image/jpeg' => 'jpg',
+                        'image/png'  => 'png',
+                        'image/gif'  => 'gif',
+                    ];
+                    $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string) $profilePicture['tmp_name']) ?: '';
+                    if (!isset($allowedTypes[$mime])) {
                         throw new Exception('Invalid file type. Please upload JPG, PNG or GIF.');
                     }
 
-                    $extension = strtolower(pathinfo((string) $profilePicture['name'], PATHINFO_EXTENSION));
-                    $newFilename = time() . '_' . $username . '.' . $extension;
+                    $extension = $allowedTypes[$mime];
+                    $safeUsername = preg_replace('/[^A-Za-z0-9._-]/', '_', $username) ?: 'user';
+                    $newFilename = time() . '_' . $safeUsername . '.' . $extension;
                     $dir = public_path('assets/images/profiles');
 
                     if (!is_dir($dir) && !mkdir($dir, 0777, true) && !is_dir($dir)) {

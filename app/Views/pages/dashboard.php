@@ -791,10 +791,10 @@
         </nav>
         <div class="profile-section">
             <div class="profile-image" onclick="window.location.href='profile.php'">
-                <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
             </div>
             <div class="profile-info">
-                <span class="username"><?php echo $_SESSION['username']; ?></span>
+                <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
@@ -831,17 +831,17 @@
             
             <div class="machines-grid">
                 <?php foreach ($machines as $machine): ?>
-                    <div class="machine-card" data-machine="<?php echo $machine['machine_name']; ?>" data-status="<?php echo $machine['status']; ?>">
+                    <div class="machine-card" data-machine="<?php echo e($machine['machine_name']); ?>" data-status="<?php echo e($machine['status']); ?>">
                         <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : 'status-in-use'; ?>">
-                                    <?php echo $machine['status']; ?>
+                                    <?php echo e($machine['status']); ?>
                         </p>
-                        <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
-                        <h2><?php echo $machine['machine_name']; ?></h2>
+                        <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
+                        <h2><?php echo e($machine['machine_name']); ?></h2>
                         <div class="machine-info">
-                            <p>Serial: <?php echo $machine['serial_number']; ?></p>
-                            <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                            <p>Price: <?php echo $machine['price_per_use']; ?> ฿</p>
-                            <p>Time: <?php echo $machine['washing_time']; ?> min</p>
+                            <p>Serial: <?php echo e($machine['serial_number']); ?></p>
+                            <p>Capacity: <?php echo e($machine['capacity']); ?> kg</p>
+                            <p>Price: <?php echo e($machine['price_per_use']); ?> ฿</p>
+                            <p>Time: <?php echo e($machine['washing_time']); ?> min</p>
                     </div>
                     
                     <div class="admin-controls">
@@ -882,6 +882,7 @@
                     <h2>Add New Machine</h2>
                     
                     <form id="addMachineForm" method="POST" action="dashboard.php" enctype="multipart/form-data">
+                        <?php echo \App\Core\Csrf::field(); ?>
                         <div class="form-group">
                             <label for="machine_name">Machine Name</label>
                             <input type="text" id="machine_name" name="machine_name" required>
@@ -1051,14 +1052,14 @@
             <div class="machines-grid" id="machinesGrid">
                 <?php foreach ($machines as $machine): ?>
                 <div class="machine-card" 
-                     data-status="<?php echo $machine['status']; ?>" 
-                     data-capacity="<?php echo $machine['capacity']; ?>"
-                     data-price="<?php echo $machine['price_per_use']; ?>"
-                     data-time="<?php echo $machine['washing_time']; ?>"
-                     data-name="<?php echo strtolower($machine['machine_name']); ?>">
+                     data-status="<?php echo e($machine['status']); ?>" 
+                     data-capacity="<?php echo e($machine['capacity']); ?>"
+                     data-price="<?php echo e($machine['price_per_use']); ?>"
+                     data-time="<?php echo e($machine['washing_time']); ?>"
+                     data-name="<?php echo e(strtolower($machine['machine_name'])); ?>">
                     <a href="booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>" class="machine-link">
                         <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : ($machine['status'] === 'ไม่ใช้งาน' ? 'status-out-of-service' : 'status-in-use'); ?>">
-                            <?php echo $machine['status']; ?>
+                            <?php echo e($machine['status']); ?>
                         </p>
                         <?php if ($machine['status'] === 'กำลังทำงาน' || $machine['status'] === 'รอเริ่มทำงาน'): ?>
                         <div class="machine-timer-display">
@@ -1076,8 +1077,8 @@
                             });
                         </script>
                         <?php endif; ?>
-                        <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
-                        <h3><?php echo $machine['machine_name']; ?></h3>
+                        <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
+                        <h3><?php echo e($machine['machine_name']); ?></h3>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">scale</i> Capacity: <?php echo $machine['capacity']; ?> kg</p>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> ฿</p>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">schedule</i> Time: <?php echo $machine['washing_time']; ?> min</p>

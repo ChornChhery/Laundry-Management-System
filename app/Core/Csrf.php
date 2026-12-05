@@ -22,7 +22,16 @@ class Csrf
     {
         $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
         if (!is_string($token) || !hash_equals(self::token(), $token)) {
-            Response::json(['success' => false, 'error' => 'Invalid CSRF token'], 419);
+            $isAjax = isset($_POST['action'])
+                || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+                || str_contains($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '', 'XMLHttpRequest');
+
+            if ($isAjax) {
+                Response::json(['success' => false, 'error' => 'Invalid CSRF token'], 403);
+            }
+
+            Session::flash('csrf_error', 'Your session expired. Please try again.');
+            Response::redirect('login.php');
         }
     }
 }

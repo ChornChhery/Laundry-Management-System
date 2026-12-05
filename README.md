@@ -158,7 +158,7 @@ mv Laundry-Management-System C:\xampp\htdocs\Laundry-Management-System
      - "✅ Jamoon Laundry Database Schema Successfully Installed!"
      - Database name and record counts
    - Four tables should be created: `users`, `machine_types`, `washing_machines`, `bookings`
-   - Sample data should be pre-loaded (1 admin user, 1 test user, 3 machine types, 3 machines)
+   - Sample data should be pre-loaded (5 users, 6 machine types, 6 washing machines)
 
 **Option B: Complete Database with Real Sample Data (Alternative)**
 
@@ -233,7 +233,7 @@ http://localhost:8000/
 **Quick Verification Tests:**
 1. **Database Connection**: Login page should load without errors
 2. **Admin Access**: Login with `admin@jamoon` / `jamoon&@jamoon`
-3. **User Access**: Register a new account with the sign-up form
+3. **User Access**: Login with `user@test` / `password` (or register a new account)
 4. **Machine Display**: Dashboard should show 6 washing machines
 
 **Common First-Time Issues:**
@@ -247,6 +247,10 @@ http://localhost:8000/
 **Admin Account (Pre-configured):**
 - Username: `admin@jamoon`
 - Password: `jamoon&@jamoon`
+
+**Test User Account (Pre-configured):**
+- Username: `user@test`
+- Password: `password`
 
 **Creating New Users:**
 - Users can register through the registration page
@@ -423,6 +427,7 @@ If you prefer a complete database dump with real sample data:
 **Solutions**:
 1. **Use the configured admin account**:
    - `admin@jamoon` / `jamoon&@jamoon`
+   - Regular user: `user@test` / `password`
    - Register additional users with the sign-up form (`jame`, `jame1`, `jame2` have hashed passwords that are not documented)
 2. Check if users exist in database:
    ```sql
@@ -430,7 +435,7 @@ If you prefer a complete database dump with real sample data:
    ```
 3. Reset passwords if needed through phpMyAdmin
 
-> **Tip**: The `jamoon_laundry.sql` file contains real user accounts (`jame`, `jame1`, `jame2`) with hashed passwords, while `jamoon_laundry.sql` has the standard test accounts.
+> **Tip**: `jame`, `jame1`, and `jame2` are seeded accounts with undocumented hashes. Use `user@test` / `password` or register a new account.
 
 ### Images Not Loading
 

@@ -14,6 +14,27 @@ class View
             echo 'View not found: ' . htmlspecialchars($page, ENT_QUOTES, 'UTF-8');
             return;
         }
+
+        ob_start();
         require $file;
+        $html = (string) ob_get_clean();
+
+        $token = htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8');
+        $meta = '<meta name="csrf-token" content="' . $token . '">';
+        $script = '<script>(function(){var m=document.querySelector(\'meta[name="csrf-token"]\');if(!m){return;}var f=window.fetch;window.fetch=function(input,init){init=init||{};var method=(init.method||"GET").toUpperCase();if(method==="POST"){init.headers=new Headers(init.headers||{});init.headers.set("X-CSRF-Token",m.getAttribute("content"));}return f.call(this,input,init);};})();</script>';
+
+        if (stripos($html, '<head>') !== false) {
+            $html = preg_replace('/<head>/i', '<head>' . "\n    " . $meta, $html, 1) ?? $html;
+        } else {
+            $html = $meta . $html;
+        }
+
+        if (stripos($html, '</head>') !== false) {
+            $html = preg_replace('/<\/head>/i', $script . "\n</head>", $html, 1) ?? $html;
+        } else {
+            $html .= $script;
+        }
+
+        echo $html;
     }
 }

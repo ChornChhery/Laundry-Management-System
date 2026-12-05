@@ -21,10 +21,10 @@
             </nav>
             <div class="profile-section">
                 <div class="profile-image" onclick="window.location.href='profile.php'">
-                    <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                    <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
                 </div>
                 <div class="profile-info">
-                    <span class="username"><?php echo $_SESSION['username']; ?></span>
+                    <span class="username"><?php echo e($_SESSION['username']); ?></span>
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
@@ -36,18 +36,18 @@
                 <?php foreach ($machineStats as $machine): ?>
                 <?php if ($machine['status'] !== 'ไม่ใช้งาน'): ?>
                 <div class="stat-card">
-                    <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
-                    <h3><?php echo $machine['machine_name']; ?></h3>
+                    <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
+                    <h3><?php echo e($machine['machine_name']); ?></h3>
                     <div class="card-details">
-                        <p><span>Capacity</span> <strong><?php echo $machine['capacity']; ?> kg</strong></p>
-                        <p><span>Price</span> <strong>฿<?php echo $machine['price_per_use']; ?></strong></p>
-                        <p><span>Washing Time</span> <strong><?php echo $machine['washing_time']; ?> min</strong></p>
+                        <p><span>Capacity</span> <strong><?php echo e($machine['capacity']); ?> kg</strong></p>
+                        <p><span>Price</span> <strong>฿<?php echo e($machine['price_per_use']); ?></strong></p>
+                        <p><span>Washing Time</span> <strong><?php echo e($machine['washing_time']); ?> min</strong></p>
                         <p><span>Total Bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
                         <p><span>Revenue</span> <strong>฿<?php echo number_format($machine['total_revenue']); ?></strong></p>
                         <p><span>Today's Usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
                     </div>
                     <div class="card-actions">
-                        <button onclick="deleteMachine('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" class="delete-btn">Delete Machine</button>
+                        <button onclick="deleteMachine('<?php echo e($machine['machine_name']); ?>')" class="delete-btn">Delete Machine</button>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -80,11 +80,11 @@
                     <tbody>
                         <?php foreach ($userStats as $userStat): ?>
                         <tr>
-                            <td><?php echo $userStat['username']; ?></td>
+                            <td><?php echo e($userStat['username']); ?></td>
                             <td><?php echo date('Y-m-d', strtotime($userStat['created_at'])); ?></td>
                             <td><?php echo $userStat['total_bookings']; ?></td>
                             <td>฿<?php echo number_format($userStat['total_spent']); ?></td>
-                            <td><?php echo $userStat['favorite_machine']; ?></td>
+                            <td><?php echo e($userStat['favorite_machine']); ?></td>
                             <td><?php echo $userStat['last_booking_date'] ? date('Y-m-d', strtotime($userStat['last_booking_date'])) : 'Never'; ?></td>
                         </tr>
                         <?php endforeach; ?>
@@ -134,7 +134,7 @@
                     <select id="userFilter">
                         <option value="all">All Users</option>
                         <?php foreach ($allUsers as $userName): ?>
-                        <option value="<?php echo htmlspecialchars($userName); ?>"><?php echo htmlspecialchars($userName); ?></option>
+                        <option value="<?php echo e($userName); ?>"><?php echo e($userName); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -223,10 +223,10 @@
     <script>
         
         window.adminData = {
-            userStats: <?php echo json_encode($userStats); ?>,
-            chartLabels: <?php echo json_encode($chartLabels); ?>,
-            bookingData: <?php echo json_encode($bookingData); ?>,
-            revenueData: <?php echo json_encode($revenueData); ?>
+            userStats: <?php echo json_encode($userStats, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+            chartLabels: <?php echo json_encode($chartLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+            bookingData: <?php echo json_encode($bookingData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+            revenueData: <?php echo json_encode($revenueData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
         };
     </script>
     <script src="assets/js/admin_scripts.js"></script>

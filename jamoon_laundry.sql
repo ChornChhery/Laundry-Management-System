@@ -116,7 +116,8 @@ INSERT INTO `users` (`id`, `username`, `password`, `email`, `full_name`, `phone`
 (1, 'admin@jamoon', 'jamoon&@jamoon', 'admin@jamoon.com', 'Administrator', NULL, 'assets/images/profiles/default.png', '2026-01-24 08:26:52', '2026-01-24 08:40:22', 'admin', NULL),
 (2, 'jame', '$2y$10$g2GieP6ZRqR73j.kpIr1o.mGQdr/r2OuEygJDVRd.evqnxTNcAqpm', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 08:40:36', '2026-01-24 08:40:36', 'user', NULL),
 (3, 'jame1', '$2y$10$.b/cFZtHs/zsdzCmQkG0sO5w3zipFcb2veU101bg.TqttUJE5L5eW', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 09:13:02', '2026-01-24 09:13:02', 'user', NULL),
-(4, 'jame2', '$2y$10$yO9QfT2Ic2XTiTIQAN/.FOFmCBNmIdz6UkApzQUJSwBLM0J94C1ve', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 13:22:04', '2026-01-24 13:22:04', 'user', NULL);
+(4, 'jame2', '$2y$10$yO9QfT2Ic2XTiTIQAN/.FOFmCBNmIdz6UkApzQUJSwBLM0J94C1ve', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 13:22:04', '2026-01-24 13:22:04', 'user', NULL),
+(5, 'user@test', '$2y$10$eMVgWhSb0AqT8Q89N2PWbOycLIgSQeLS.kNw7Zmtjelf5I.qLTq1y', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 08:40:36', '2026-01-24 08:40:36', 'user', NULL);
 
 
 
@@ -191,7 +192,7 @@ ALTER TABLE `bookings`
 
 
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 
 

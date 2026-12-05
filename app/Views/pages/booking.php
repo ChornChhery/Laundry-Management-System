@@ -22,10 +22,10 @@
         </nav>
         <div class="profile-section">
             <div class="profile-image" onclick="window.location.href='profile.php'">
-                <img src="<?php echo $user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'; ?>" alt="Profile">
+                <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
             </div>
             <div class="profile-info">
-                <span class="username"><?php echo $_SESSION['username']; ?></span>
+                <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
@@ -44,10 +44,10 @@
             ?>
             <div class="machine-details">
                 <div class="machine-image">
-                    <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>">
+                    <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
                 </div>
                 <div class="machine-info">
-                    <h2><?php echo $machine['machine_name']; ?></h2>
+                    <h2><?php echo e($machine['machine_name']); ?></h2>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
                     <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
@@ -361,7 +361,7 @@ function processPayment(machineName) {
                 <div class="success-content">
                     <h2>ชำระเงินเรียบร้อย</h2>
                     <p>หมายเลขการจอง: ${bookingReference}</p>
-                    <p>Username: <?php echo $_SESSION['username']; ?></p>
+                    <p>Username: <?php echo e($_SESSION['username']); ?></p>
                     <p>เครื่องซักผ้า: ${machineName}</p>
                     <p>ราคา: <?php echo $machine['price_per_use']; ?> บาท</p>
                     <p>วันเวลาที่ชำระ: ${new Date().toLocaleString('th-TH')}</p>
