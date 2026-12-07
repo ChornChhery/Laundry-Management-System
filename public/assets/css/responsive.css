@@ -1,0 +1,265 @@
+/* Responsive and interaction polish
+   Loaded after app-refresh.css. Only small-screen behaviour and
+   accessibility fixes live here; the visual system stays in app-refresh.css. */
+
+/* Profile avatars are links on every app page, so give them a box. */
+body:not(.page-login) .header .profile-image {
+  display: block;
+}
+
+body:not(.page-login) .nav-menu a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+body:not(.page-login) .nav-menu a[aria-current="page"]:hover {
+  background: var(--accent-soft);
+}
+
+/* Mobile navigation toggle (hidden on desktop) */
+body:not(.page-login) .nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+body:not(.page-login) .nav-toggle:hover {
+  background: var(--paper);
+}
+
+.nav-toggle-icon {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+
+.nav-toggle-icon::before,
+.nav-toggle-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 18px;
+  height: 2px;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: transform 160ms ease;
+}
+
+.nav-toggle-icon::before {
+  top: -6px;
+}
+
+.nav-toggle-icon::after {
+  top: 6px;
+}
+
+body:not(.page-login) .header.nav-open .nav-toggle-icon {
+  background: transparent;
+}
+
+body:not(.page-login) .header.nav-open .nav-toggle-icon::before {
+  transform: translateY(6px) rotate(45deg);
+}
+
+body:not(.page-login) .header.nav-open .nav-toggle-icon::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Machine card call-to-action is a span inside the card link so we never
+   nest a button inside an anchor. */
+body:not(.page-login) .machine-card .booking-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0 16px;
+  background: var(--ink);
+  color: var(--on-ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+
+body:not(.page-login) .machine-card .booking-button.is-disabled {
+  background: var(--paper);
+  color: var(--ink-muted);
+  border-color: var(--line);
+}
+
+body:not(.page-login) .machine-card:hover .booking-button {
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
+}
+
+body:not(.page-login) .machine-card:hover .booking-button.is-disabled {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+body:not(.page-login) .social-link[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+body:not(.page-login) .social-link[aria-disabled="true"]:hover {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Horizontal data tables: keep a usable scroll area and a visible bar. */
+body:not(.page-login) .user-table,
+body:not(.page-login) .monthly-summary,
+body:not(.page-login) .usage-table {
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 860px) {
+  body:not(.page-login) .header {
+    flex-wrap: nowrap;
+    min-height: 64px;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+
+  body:not(.page-login) .logo img {
+    width: 96px;
+    height: 40px;
+  }
+
+  body:not(.page-login) .nav-toggle {
+    display: inline-flex;
+  }
+
+  body:not(.page-login) .nav-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    width: auto;
+    max-height: calc(100dvh - 72px);
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 12px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+  }
+
+  body:not(.page-login) .header.nav-open .nav-menu {
+    display: flex;
+  }
+
+  body:not(.page-login) .nav-menu a {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+  }
+
+  body:not(.page-login) .profile-section {
+    margin-left: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  body:not(.page-login) .header .profile-image {
+    width: 44px;
+    height: 44px;
+  }
+
+  body:not(.page-login) .profile-info .logout-link {
+    padding: 6px 2px;
+  }
+
+  /* Comfortable touch targets on small screens */
+  body:not(.page-login) button,
+  body:not(.page-login) .cta-button,
+  body:not(.page-login) a.cancel-button,
+  body:not(.page-login) .filter-button,
+  body:not(.page-login) .admin-controls .admin-button,
+  body:not(.page-login) .card-actions .delete-btn,
+  body:not(.page-login) .nav-tab {
+    min-height: 44px;
+  }
+
+  body:not(.page-login) input:not([type="hidden"]):not([type="file"]),
+  body:not(.page-login) select {
+    min-height: 46px;
+  }
+
+  body:not(.page-login) .close {
+    width: 44px;
+    height: 44px;
+  }
+
+  body:not(.page-login) .chart-container {
+    height: 300px;
+  }
+
+  body:not(.page-login) .social-link {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  body:not(.page-login) .modal {
+    padding: 12px;
+  }
+
+  body:not(.page-login) .modal-content {
+    width: 100%;
+    max-height: calc(100dvh - 32px);
+    margin: 4vh auto 0;
+    padding: 22px;
+    border-radius: var(--radius-md);
+  }
+
+  body:not(.page-login) .modal-buttons {
+    flex-direction: column-reverse;
+  }
+
+  body:not(.page-login) .modal-buttons button {
+    width: 100%;
+  }
+
+  .page-login .container {
+    padding: 0;
+  }
+
+  .page-login .form-container form {
+    padding: 28px 20px 32px;
+  }
+
+  .page-login .infield input,
+  .page-login .form-container button[type="submit"] {
+    min-height: 48px;
+  }
+
+  .page-login .form-container h1 {
+    font-size: 1.55rem;
+  }
+}

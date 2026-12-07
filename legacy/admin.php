@@ -22,7 +22,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
         }
         
         
-        $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
+        $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
         $stmt->execute([$machineName]);
         
         echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
@@ -38,7 +38,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     $timeFilter = $_POST['timeFilter'] ?? 'all';
     $userFilter = $_POST['userFilter'] ?? 'all';
     
-    $whereConditions = ["w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL"];
+    $whereConditions = ["w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL"];
     
     switch ($timeFilter) {
         case 'today':
@@ -69,7 +69,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             DATE(b.booking_date) as date,
             GROUP_CONCAT(DISTINCT w.machine_name ORDER BY w.machine_name) as machines_used,
             COUNT(DISTINCT b.booking_reference) as usage_count,
-            SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as revenue,
+            SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as revenue,
             b.username
         FROM bookings b
         JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -157,12 +157,12 @@ $allUsers = $pdo->query("SELECT DISTINCT username FROM users WHERE role = 'user'
 $machineStats = $pdo->query("
     SELECT w.machine_name, w.status, w.machine_images, w.serial_number, mt.capacity, mt.price_per_use, mt.washing_time,
            COUNT(b.booking_reference) as total_bookings,
-           SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as total_revenue,
+           SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as total_revenue,
            COUNT(CASE WHEN DATE(b.booking_date) = CURDATE() THEN 1 END) as today_usage
     FROM washing_machines w
     JOIN machine_types mt ON w.serial_number = mt.serial_number
     LEFT JOIN bookings b ON w.machine_name = b.machine_name
-    WHERE w.status != 'ไม่ใช้งาน'
+    WHERE w.status != 'Out of service'
     GROUP BY w.machine_name, w.status, mt.capacity, mt.price_per_use
     ORDER BY total_bookings DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
@@ -170,31 +170,31 @@ $machineStats = $pdo->query("
 $dailyUsageStats = $pdo->query("
     SELECT DATE(b.booking_date) as date, GROUP_CONCAT(DISTINCT w.machine_name ORDER BY w.machine_name) as machines_used,
            COUNT(DISTINCT b.booking_reference) as usage_count,
-           SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as revenue
+           SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as revenue
     FROM bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     JOIN machine_types mt ON w.serial_number = mt.serial_number
-    WHERE w.status != 'ไม่ใช้งาน'
+    WHERE w.status != 'Out of service'
     GROUP BY DATE(b.booking_date)
     ORDER BY date DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $monthlyRevenue = $pdo->query("
     SELECT w.machine_name, DATE_FORMAT(b.booking_date, '%Y-%m') as month, COUNT(*) as total_uses,
-           SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as revenue
+           SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as revenue
     FROM washing_machines w
     LEFT JOIN bookings b ON w.machine_name = b.machine_name
     LEFT JOIN machine_types mt ON w.serial_number = mt.serial_number
-    WHERE w.status != 'ไม่ใช้งาน' AND b.booking_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+    WHERE w.status != 'Out of service' AND b.booking_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
     GROUP BY w.machine_name, DATE_FORMAT(b.booking_date, '%Y-%m')
     ORDER BY month, w.machine_name
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $userStats = $pdo->query("
     SELECT u.username, u.created_at, COUNT(b.booking_reference) as total_bookings,
-           SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as total_spent,
+           SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as total_spent,
            (SELECT w2.machine_name FROM bookings b2 JOIN washing_machines w2 ON b2.machine_name = w2.machine_name
-            WHERE b2.username = u.username AND w2.status != 'ไม่ใช้งาน' GROUP BY w2.machine_name ORDER BY COUNT(*) DESC LIMIT 1) as favorite_machine,
+            WHERE b2.username = u.username AND w2.status != 'Out of service' GROUP BY w2.machine_name ORDER BY COUNT(*) DESC LIMIT 1) as favorite_machine,
            MAX(b.booking_date) as last_booking_date
     FROM users u
     LEFT JOIN bookings b ON u.username = b.username
@@ -207,9 +207,9 @@ $userStats = $pdo->query("
 $overallStats = $pdo->query("
     SELECT COUNT(DISTINCT CASE WHEN u.role = 'user' THEN u.username END) as total_users,
            COUNT(b.booking_reference) as total_bookings,
-           SUM(CASE WHEN b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as total_revenue,
+           SUM(CASE WHEN b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as total_revenue,
            COUNT(CASE WHEN DATE(b.booking_date) = CURDATE() THEN 1 END) as today_bookings,
-           SUM(CASE WHEN DATE(b.booking_date) = CURDATE() AND b.usage_status = 'เสร็จสิ้น' THEN mt.price_per_use ELSE 0 END) as today_revenue
+           SUM(CASE WHEN DATE(b.booking_date) = CURDATE() AND b.usage_status = 'Completed' THEN mt.price_per_use ELSE 0 END) as today_revenue
     FROM users u
     LEFT JOIN bookings b ON u.username = b.username
     LEFT JOIN washing_machines w ON b.machine_name = w.machine_name
@@ -246,13 +246,13 @@ $stmt = $pdo->prepare("
     UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 THEN 'ไม่เสร็จ'
-            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() THEN 'เสร็จสิ้น'
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 THEN 'Incomplete'
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() THEN 'Completed'
         END,
-        w.status = 'ว่าง'
-    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-    AND ((b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-         OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW()))
+        w.status = 'Available'
+    WHERE b.usage_status IN ('Waiting', 'In progress')
+    AND ((b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+         OR (b.usage_status = 'In progress' AND b.end_time < NOW()))
 ");
 $stmt->execute();
 ?>
@@ -293,7 +293,7 @@ $stmt->execute();
             <h2>Machine Statistics</h2>
             <div class="stats-grid">
                 <?php foreach ($machineStats as $machine): ?>
-                <?php if ($machine['status'] !== 'ไม่ใช้งาน'): ?>
+                <?php if ($machine['status'] !== 'Out of service'): ?>
                 <div class="stat-card">
                     <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
                     <h3><?php echo $machine['machine_name']; ?></h3>

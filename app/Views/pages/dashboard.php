@@ -6,816 +6,60 @@
     <title>Jamoon Laundry Dashboard</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
     <link rel="icon" href="assets/images/logo.png">
-    <link rel="stylesheet" href="assets/css/style1.css">
-    <style>
-        <?php if (!$isAdmin): ?>
-        
-        .smart-search-section {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 40px 24px;
-            border-radius: 16px;
-            margin-bottom: 32px;
-            color: white;
-            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
-        }
-
-        .search-wizard-header {
-            text-align: center;
-            margin-bottom: 32px;
-        }
-
-        .search-wizard-header h2 {
-            font-size: 28px;
-            margin: 0 0 8px 0;
-            font-weight: 700;
-        }
-
-        .search-wizard-header p {
-            opacity: 0.9;
-            font-size: 15px;
-            margin: 0;
-        }
-
-        
-        .quick-questions {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .question-card {
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
-            padding: 20px;
-            cursor: pointer;
-            transition: all 0.3s;
-            text-align: center;
-        }
-
-        .question-card:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: translateY(-4px);
-            border-color: rgba(255, 255, 255, 0.4);
-        }
-
-        .question-card.active {
-            background: white;
-            color: #667eea;
-            border-color: white;
-        }
-
-        .question-card i {
-            font-size: 36px;
-            margin-bottom: 12px;
-            display: block;
-        }
-
-        .question-card h4 {
-            margin: 0 0 8px 0;
-            font-size: 16px;
-            font-weight: 600;
-        }
-
-        .question-card p {
-            margin: 0;
-            font-size: 13px;
-            opacity: 0.8;
-        }
-
-        
-        .smart-search-input {
-            position: relative;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .search-input-container {
-            position: relative;
-            display: flex;
-            align-items: center;
-            background: white;
-            border-radius: 50px;
-            padding: 8px 8px 8px 24px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-        }
-
-        .search-input-container input {
-            flex: 1;
-            border: none;
-            outline: none;
-            font-size: 16px;
-            padding: 12px 16px;
-            color: #333;
-            background: transparent;
-        }
-
-        .search-input-container input::placeholder {
-            color: #999;
-        }
-
-        .search-mode-indicator {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            background: #f0f0f0;
-            border-radius: 20px;
-            font-size: 13px;
-            color: #667eea;
-            font-weight: 600;
-            margin-right: 8px;
-        }
-
-        .search-mode-indicator i {
-            font-size: 18px;
-        }
-
-        .search-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 50px;
-            padding: 12px 32px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s;
-            white-space: nowrap;
-        }
-
-        .search-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        .search-btn i {
-            font-size: 20px;
-        }
-
-        
-        .smart-suggestions {
-            display: none;
-            margin-top: 16px;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
-            border-radius: 12px;
-            border: 2px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .smart-suggestions.active {
-            display: block;
-            animation: fadeInUp 0.3s ease-out;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .suggestion-title {
-            font-size: 14px;
-            margin-bottom: 12px;
-            opacity: 0.9;
-            font-weight: 600;
-        }
-
-        .suggestion-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .suggestion-chip {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 13px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-
-        .suggestion-chip:hover {
-            background: white;
-            color: #667eea;
-        }
-
-        
-        .recommendation-banner {
-            display: none;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-            padding: 20px 24px;
-            border-radius: 12px;
-            margin-bottom: 24px;
-            align-items: center;
-            gap: 16px;
-            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
-        }
-
-        .recommendation-banner.active {
-            display: flex;
-            animation: slideInDown 0.4s ease-out;
-        }
-
-        @keyframes slideInDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .recommendation-banner i {
-            font-size: 48px;
-        }
-
-        .recommendation-content h3 {
-            margin: 0 0 8px 0;
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .recommendation-content p {
-            margin: 0;
-            opacity: 0.9;
-            font-size: 14px;
-        }
-
-        .recommendation-content .recommended-count {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 4px 12px;
-            border-radius: 12px;
-            margin-top: 8px;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .close-recommendation {
-            margin-left: auto;
-            cursor: pointer;
-            padding: 8px;
-            opacity: 0.8;
-            transition: opacity 0.2s;
-        }
-
-        .close-recommendation:hover {
-            opacity: 1;
-        }
-
-        
-        .filter-section {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 24px;
-            padding: 16px;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .filter-button {
-            padding: 12px 20px;
-            border: 2px solid #e0e0e0;
-            background: white;
-            border-radius: 24px;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 14px;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .filter-button:hover {
-            border-color: #667eea;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
-        }
-
-        .filter-button.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-color: #667eea;
-        }
-
-        .filter-button .count {
-            background: rgba(0,0,0,0.1);
-            padding: 2px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 700;
-            min-width: 24px;
-            text-align: center;
-        }
-
-        .filter-button.active .count {
-            background: rgba(255,255,255,0.3);
-        }
-
-        
-        .results-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 20px;
-            background: white;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .results-count {
-            font-size: 15px;
-            color: #666;
-        }
-
-        .results-count strong {
-            color: #667eea;
-            font-size: 18px;
-            font-weight: 700;
-        }
-
-        .sort-dropdown {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .sort-dropdown select {
-            padding: 8px 16px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 14px;
-            cursor: pointer;
-            outline: none;
-            background: white;
-        }
-
-        .sort-dropdown select:focus {
-            border-color: #667eea;
-        }
-
-        
-        .machine-card.recommended {
-            border: 3px solid #10b981;
-            position: relative;
-        }
-
-        .machine-card.recommended::before {
-            content: '✨ Recommended';
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            z-index: 10;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
-        }
-
-        
-        .empty-state {
-            display: none;
-            text-align: center;
-            padding: 80px 20px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .empty-state.active {
-            display: block;
-        }
-
-        .empty-state i {
-            font-size: 80px;
-            color: #ddd;
-            margin-bottom: 24px;
-        }
-
-        .empty-state h3 {
-            color: #666;
-            margin-bottom: 12px;
-            font-size: 22px;
-        }
-
-        .empty-state p {
-            color: #999;
-            font-size: 15px;
-            margin-bottom: 24px;
-        }
-
-        .reset-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 32px;
-            border-radius: 24px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .reset-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        
-        @media (max-width: 768px) {
-            .smart-search-section {
-                padding: 24px 16px;
-            }
-
-            .search-wizard-header h2 {
-                font-size: 22px;
-            }
-
-            .quick-questions {
-                grid-template-columns: 1fr;
-            }
-
-            .search-input-container {
-                flex-direction: column;
-                border-radius: 16px;
-                padding: 16px;
-                gap: 12px;
-            }
-
-            .search-mode-indicator {
-                width: 100%;
-                justify-content: center;
-            }
-
-            .search-btn {
-                width: 100%;
-                justify-content: center;
-            }
-
-            .recommendation-banner {
-                flex-direction: column;
-                text-align: center;
-            }
-
-            .close-recommendation {
-                margin: 0;
-            }
-
-            .results-header {
-                flex-direction: column;
-                gap: 12px;
-                align-items: flex-start;
-            }
-
-            .filter-section {
-                overflow-x: auto;
-                flex-wrap: nowrap;
-                padding-bottom: 12px;
-            }
-
-            .filter-button {
-                white-space: nowrap;
-            }
-        }
-        <?php endif; ?>
-
-        
-        <?php if ($isAdmin): ?>
-        .admin-dashboard {
-            padding: 20px;
-        }
-
-        .stats-section {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .stat-card h3 {
-            color: #666;
-            margin: 0 0 12px 0;
-            font-size: 16px;
-            font-weight: 600;
-        }
-
-        .stat-card .value {
-            font-size: 32px;
-            font-weight: 700;
-            color: #667eea;
-        }
-
-        .machine-management {
-            background: white;
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 30px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-
-        .section-header h2 {
-            margin: 0;
-            color: #333;
-        }
-
-        .admin-button {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .admin-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-        }
-
-        .admin-button.edit-btn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .admin-button.status-btn {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-        }
-
-        .admin-button.delete-btn {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        .admin-controls {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-            margin-top: 15px;
-        }
-
-        .admin-controls button {
-            padding: 8px 16px;
-            font-size: 14px;
-        }
-
-        
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-        }
-
-        .modal-content {
-            background: white;
-            margin: 5% auto;
-            padding: 30px;
-            border-radius: 12px;
-            width: 90%;
-            max-width: 600px;
-            position: relative;
-        }
-
-        .modal-content h2 {
-            margin: 0 0 24px 0;
-            color: #333;
-        }
-
-        .close {
-            position: absolute;
-            right: 24px;
-            top: 24px;
-            font-size: 28px;
-            cursor: pointer;
-            color: #666;
-        }
-
-        .close:hover {
-            color: #333;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: 500;
-        }
-
-        .form-group input {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 15px;
-            transition: border-color 0.3s;
-        }
-
-        .form-group input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .file-upload {
-            border: 2px dashed #e0e0e0;
-            border-radius: 8px;
-            padding: 24px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .file-upload:hover {
-            border-color: #667eea;
-        }
-
-        .file-upload-label {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-        }
-
-        .file-upload-icon {
-            font-size: 48px;
-            color: #667eea;
-        }
-
-        .file-upload-text {
-            color: #667eea;
-            font-weight: 600;
-        }
-
-        .image-preview {
-            margin-top: 20px;
-            display: none;
-        }
-
-        .image-preview.active {
-            display: block;
-        }
-
-        .image-preview img {
-            max-width: 100%;
-            max-height: 200px;
-            border-radius: 8px;
-        }
-
-        .machine-timer-display {
-            margin-top: 10px;
-            padding: 8px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 8px;
-            text-align: center;
-        }
-        
-        .timer-label {
-            font-size: 12px;
-            color: #666;
-            display: block;
-            margin-bottom: 4px;
-        }
-        
-        .timer-value {
-            font-size: 16px;
-            font-weight: bold;
-            color: #e74c3c;
-            display: block;
-        }
-
-        .modal-buttons {
-            display: flex;
-            justify-content: flex-end;
-            gap: 12px;
-            margin-top: 30px;
-        }
-
-        .cancel-btn {
-            padding: 12px 24px;
-            border: 2px solid #e0e0e0;
-            background: white;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            color: #666;
-            transition: all 0.3s;
-        }
-
-        .cancel-btn:hover {
-            border-color: #999;
-            color: #333;
-        }
-
-        .submit-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .submit-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-        }
-        <?php endif; ?>
-    </style>
-</head>
-<body>
+    </head>
+<body class="page-dashboard">
 
     <header class="header">
         <div class="logo">
             <img src="assets/images/logo.png" alt="Jamoon Laundry">
         </div>
-        <nav class="nav-menu">
+        <nav class="nav-menu" id="primary-nav" aria-label="Primary">
             <?php if ($isAdmin): ?>
-                <a href="dashboard.php">Home</a>
+                <a href="dashboard.php" aria-current="page">Home</a>
                 <a href="admin.php#machines">Machines</a>
                 <a href="admin.php#users">Users</a>
                 <a href="admin.php#reports">Reports</a>
             <?php else: ?>
-                <a href="dashboard.php">Home</a>
-                <a href="about.php">About Us</a>
-                <a href="about.php">Contact Us</a>
+                <a href="dashboard.php" aria-current="page">Home</a>
+                <a href="about.php">About us</a>
+                <a href="about.php#contact">Contact us</a>
                 <a href="history.php">History</a>
             <?php endif; ?>
         </nav>
         <div class="profile-section">
-            <div class="profile-image" onclick="window.location.href='profile.php'">
+            <a class="profile-image" href="profile.php" aria-label="Open profile">
                 <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-            </div>
+            </a>
             <div class="profile-info">
                 <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+            <span class="nav-toggle-icon" aria-hidden="true"></span>
+        </button>
     </header>
 
     <div class="dashboard-container">
         <?php if ($isAdmin): ?>
         
         <div class="admin-dashboard">
+            <div class="admin-heading dashboard-heading">
+                <h1>Overview</h1>
+                <p>Monitor today's operations at a glance.</p>
+            </div>
             
             <div class="stats-section">
                 <div class="stat-card">
-                    <h3>Total Revenue</h3>
+                    <h3>Total revenue</h3>
                     <div class="value"><?php echo number_format($revenue['total_revenue']); ?> ฿</div>
                 </div>
                 <div class="stat-card">
-                    <h3>Total Users</h3>
+                    <h3>Total users</h3>
                     <div class="value"><?php echo $userCount['total_users']; ?></div>
                 </div>
                 <div class="stat-card">
-                    <h3>Today's Bookings</h3>
+                    <h3>Today's bookings</h3>
                     <div class="value"><?php echo $bookingCount['today_bookings']; ?></div>
                 </div>
             </div>
@@ -823,16 +67,24 @@
             
             <div class="machine-management">
                 <div class="section-header">
-                    <h2>Machine Management</h2>
-                    <button onclick="showAddMachineModal()" class="admin-button">Add New Machine</button>
+                    <h2>Machine management</h2>
+                    <button onclick="showAddMachineModal()" class="admin-button">Add new machine</button>
                 </div>
             </div>
 
             
             <div class="machines-grid">
                 <?php foreach ($machines as $machine): ?>
+                    <?php
+                    $adminStatusClass = [
+                        'Available' => 'status-available',
+                        'In progress' => 'status-in-use',
+                        'Waiting' => 'status-in-use',
+                        'Out of service' => 'status-out-of-service',
+                    ][$machine['status']] ?? 'status-muted';
+                    ?>
                     <div class="machine-card" data-machine="<?php echo e($machine['machine_name']); ?>" data-status="<?php echo e($machine['status']); ?>">
-                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : 'status-in-use'; ?>">
+                        <p class="machine-status <?php echo $adminStatusClass; ?>">
                                     <?php echo e($machine['status']); ?>
                         </p>
                         <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
@@ -846,7 +98,7 @@
                     
                     <div class="admin-controls">
                         <button onclick="editMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button edit-btn">Edit</button>
-                        <button onclick="showStatusChangeModal('<?php echo addslashes($machine['machine_name']); ?>', '<?php echo $machine['status']; ?>')" class="admin-button status-btn">Change Status</button>
+                        <button onclick="showStatusChangeModal('<?php echo addslashes($machine['machine_name']); ?>', '<?php echo $machine['status']; ?>')" class="admin-button status-btn">Change status</button>
                         <button onclick="deleteMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button delete-btn">Delete</button>
                     </div>
 
@@ -858,13 +110,13 @@
             <div id="statusChangeModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeStatusChangeModal()">×</span>
-                    <h2>Change Machine Status</h2>
+                    <h2>Change machine status</h2>
                     <div class="form-group">
-                        <label for="statusSelect">Select New Status:</label>
+                        <label for="statusSelect">Select new status</label>
                         <select id="statusSelect" name="statusSelect" class="custom-select">
-                            <option value="ว่าง">Available</option>
-                            <option value="กำลังใช้งาน">In Use</option>
-                            <option value="ไม่ใช้งาน">Out of Service/Broken</option>
+                            <option value="Available">Available</option>
+                            <option value="In use">In use</option>
+                            <option value="Out of service">Out of service</option>
                         </select>
                     </div>
                     <input type="hidden" id="currentMachineName" name="currentMachineName" value="">
@@ -879,39 +131,39 @@
             <div id="addMachineModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeAddMachineModal()">×</span>
-                    <h2>Add New Machine</h2>
+                    <h2>Add new machine</h2>
                     
                     <form id="addMachineForm" method="POST" action="dashboard.php" enctype="multipart/form-data">
                         <?php echo \App\Core\Csrf::field(); ?>
                         <div class="form-group">
-                            <label for="machine_name">Machine Name</label>
+                            <label for="machine_name">Machine name</label>
                             <input type="text" id="machine_name" name="machine_name" required>
                         </div>
 
                         <div class="form-group">
-                            <label for="serial_number">Serial Number</label>
+                            <label for="serial_number">Serial number</label>
                             <input type="text" id="serial_number" name="serial_number" required>
                         </div>
 
                         <div class="form-group">
-                            <label for="capacity">Capacity (KG)</label>
+                            <label for="capacity">Capacity (kg)</label>
                             <input type="text" id="capacity" name="capacity" required>
                         </div>
 
                         <div class="form-group">
-                            <label for="price_per_use">Price per Use (THB)</label>
+                            <label for="price_per_use">Price per use (฿)</label>
                             <input type="text" id="price_per_use" name="price_per_use" required>
                         </div>
 
                         <div class="form-group">
-                            <label for="washing_time">Washing Time (Minutes)</label>
+                            <label for="washing_time">Washing time (minutes)</label>
                             <input type="text" id="washing_time" name="washing_time" required>
                         </div>
 
                         <div class="form-group file-upload">
                             <label class="file-upload-label">
-                                <span class="file-upload-icon">📁</span>
-                                <span class="file-upload-text">Upload Machine Photo</span>
+                                <span class="file-upload-icon material-icons" aria-hidden="true">upload_file</span>
+                                <span class="file-upload-text">Upload machine photo</span>
                                 <input type="file" name="machine_image" accept="image/*" required style="display: none;">
                             </label>
                             <div class="selected-file-name"></div>
@@ -924,7 +176,7 @@
 
                         <div class="modal-buttons">
                             <button type="button" class="cancel-btn" onclick="closeAddMachineModal()">Cancel</button>
-                            <button type="submit" class="submit-btn">Add Machine</button>
+                            <button type="submit" class="submit-btn">Add machine</button>
                         </div>
                     </form>
                 </div>
@@ -939,30 +191,30 @@
             
             <div class="smart-search-section">
                 <div class="search-wizard-header">
-                    <h2>🧺 Find Your Perfect Washing Machine</h2>
-                    <p>Tell us what you need, and we'll find the best match for you</p>
+                    <h1>Find your perfect washing machine</h1>
+                    <p>Tell us what you need and we'll find the best match.</p>
                 </div>
 
                 
                 <div class="quick-questions">
                     <div class="question-card" onclick="selectQuestion('weight')">
                         <i class="material-icons">scale</i>
-                        <h4>By Weight</h4>
+                        <h4>By weight</h4>
                         <p>I have X kg of clothes</p>
                     </div>
                     <div class="question-card" onclick="selectQuestion('budget')">
                         <i class="material-icons">payments</i>
-                        <h4>By Budget</h4>
+                        <h4>By budget</h4>
                         <p>I want to spend X baht</p>
                     </div>
                     <div class="question-card" onclick="selectQuestion('time')">
                         <i class="material-icons">schedule</i>
-                        <h4>By Time</h4>
+                        <h4>By time</h4>
                         <p>I need it done in X mins</p>
                     </div>
                     <div class="question-card" onclick="selectQuestion('available')">
                         <i class="material-icons">check_circle</i>
-                        <h4>Available Now</h4>
+                        <h4>Available now</h4>
                         <p>Show me free machines</p>
                     </div>
                 </div>
@@ -988,7 +240,7 @@
 
                     
                     <div class="smart-suggestions" id="suggestions">
-                        <div class="suggestion-title">💡 Try these popular searches:</div>
+                        <div class="suggestion-title">Try these popular searches</div>
                         <div class="suggestion-chips">
                             <span class="suggestion-chip" onclick="applySuggestion('5 kg')">5 kg clothes</span>
                             <span class="suggestion-chip" onclick="applySuggestion('10 kg')">10 kg clothes</span>
@@ -1004,7 +256,7 @@
             <div class="recommendation-banner" id="recommendationBanner">
                 <i class="material-icons">lightbulb</i>
                 <div class="recommendation-content">
-                    <h3 id="recommendationTitle">Perfect Match Found!</h3>
+                    <h3 id="recommendationTitle">Perfect match found</h3>
                     <p id="recommendationText">Based on your search, we recommend these machines</p>
                     <span class="recommended-count" id="recommendedCount">3 machines found</span>
                 </div>
@@ -1018,15 +270,15 @@
                     All
                     <span class="count" id="countAll"><?php echo count($machines); ?></span>
                 </button>
-                <button class="filter-button" data-filter="ว่าง" onclick="filterMachines('ว่าง')">
+                <button class="filter-button" data-filter="Available" onclick="filterMachines('Available')">
                     <i class="material-icons">check_circle</i>
                     Available
-                    <span class="count" id="countAvailable"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'ว่าง')); ?></span>
+                    <span class="count" id="countAvailable"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'Available')); ?></span>
                 </button>
                 <button class="filter-button" data-filter="in-use" onclick="filterMachines('in-use')">
                     <i class="material-icons">hourglass_empty</i>
-                    In Use
-                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'กำลังทำงาน' || $m['status'] === 'รอเริ่มทำงาน')); ?></span>
+                    In use
+                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'In progress' || $m['status'] === 'Waiting')); ?></span>
                 </button>
             </div>
 
@@ -1036,14 +288,14 @@
                     Showing <strong id="resultsCount"><?php echo count($machines); ?></strong> machines
                 </div>
                 <div class="sort-dropdown">
-                    <label>Sort by:</label>
+                    <label for="sortSelect">Sort by</label>
                     <select id="sortSelect" onchange="sortMachines()">
                         <option value="default">Recommended</option>
-                        <option value="capacity-low">Capacity: Low to High</option>
-                        <option value="capacity-high">Capacity: High to Low</option>
-                        <option value="price-low">Price: Low to High</option>
-                        <option value="price-high">Price: High to Low</option>
-                        <option value="time-low">Time: Fastest First</option>
+                        <option value="capacity-low">Capacity: low to high</option>
+                        <option value="capacity-high">Capacity: high to low</option>
+                        <option value="price-low">Price: low to high</option>
+                        <option value="price-high">Price: high to low</option>
+                        <option value="time-low">Time: fastest first</option>
                     </select>
                 </div>
             </div>
@@ -1058,20 +310,20 @@
                      data-time="<?php echo e($machine['washing_time']); ?>"
                      data-name="<?php echo e(strtolower($machine['machine_name'])); ?>">
                     <a href="booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>" class="machine-link">
-                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : ($machine['status'] === 'ไม่ใช้งาน' ? 'status-out-of-service' : 'status-in-use'); ?>">
+                        <p class="machine-status <?php echo $machine['status'] === 'Available' ? 'status-available' : ($machine['status'] === 'Out of service' ? 'status-out-of-service' : 'status-in-use'); ?>">
                             <?php echo e($machine['status']); ?>
                         </p>
-                        <?php if ($machine['status'] === 'กำลังทำงาน' || $machine['status'] === 'รอเริ่มทำงาน'): ?>
+                        <?php if ($machine['status'] === 'In progress' || $machine['status'] === 'Waiting'): ?>
                         <div class="machine-timer-display">
-                            <span class="timer-label"><?php echo $machine['status'] === 'กำลังทำงาน' ? 'Ends in:' : 'Starts in:'; ?></span>
+                            <span class="timer-label"><?php echo $machine['status'] === 'In progress' ? 'Ends in:' : 'Starts in:'; ?></span>
                             <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
                         </div>
                         <script>
                             
                             document.addEventListener('DOMContentLoaded', function() {
-                                <?php if ($machine['status'] === 'กำลังทำงาน' && !empty($machine['end_time'])): ?>
+                                <?php if ($machine['status'] === 'In progress' && !empty($machine['end_time'])): ?>
                                     updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
-                                <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && !empty($machine['start_time'])): ?>
+                                <?php elseif ($machine['status'] === 'Waiting' && !empty($machine['start_time'])): ?>
                                     updateReservationTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['start_time']; ?>').getTime());
                                 <?php endif; ?>
                             });
@@ -1083,33 +335,33 @@
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> ฿</p>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">schedule</i> Time: <?php echo $machine['washing_time']; ?> min</p>
                         
-                        <?php if ($machine['status'] === 'ว่าง'): ?>
-                            <button class="booking-button">Book Now</button>
+                        <?php if ($machine['status'] === 'Available'): ?>
+                            <span class="booking-button">Book now</span>
                         <?php else: ?>
-                            <button class="booking-button" disabled>
+                            <span class="booking-button is-disabled" aria-hidden="true">
                                 <?php 
                                 switch($machine['status']) {
-                                    case 'กำลังทำงาน':
-                                        echo 'In Use';
+                                    case 'In progress':
+                                        echo 'In use';
                                         break;
-                                    case 'รอเริ่มทำงาน':
+                                    case 'Waiting':
                                         echo 'Reserved';
                                         break;
-                                    case 'ไม่เสร็จ':
+                                    case 'Incomplete':
                                         echo 'Incomplete';
                                         break;
-                                    case 'เสร็จสิ้น':
+                                    case 'Completed':
                                         echo 'Completed';
                                         break;
-                                    case 'ไม่ใช้งาน':
-                                        echo 'Out of Service';
+                                    case 'Out of service':
+                                        echo 'Out of service';
                                         break;
                                     default:
-                                        echo 'In Use';
+                                        echo 'In use';
                                         break;
                                 }
                                 ?>
-                            </button>
+                            </span>
                         <?php endif; ?>
                     </a>
                 </div>
@@ -1121,7 +373,7 @@
                 <i class="material-icons">search_off</i>
                 <h3>No machines found</h3>
                 <p>We couldn't find any machines matching your criteria</p>
-                <button class="reset-btn" onclick="resetSearch()">Reset Search</button>
+                <button class="reset-btn" onclick="resetSearch()">Reset search</button>
             </div>
 
         </div>
@@ -1149,34 +401,34 @@
                 
                 form.innerHTML = `
                     <div class="form-group">
-                        <label for="machine_name">Machine Name</label>
+                        <label for="machine_name">Machine name</label>
                         <input type="text" id="machine_name" name="machine_name" value="${machine.machine_name}" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="serial_number">Serial Number</label>
+                        <label for="serial_number">Serial number</label>
                         <input type="text" id="serial_number" name="serial_number" value="${machine.serial_number}" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="capacity">Capacity (KG)</label>
+                        <label for="capacity">Capacity (kg)</label>
                         <input type="text" id="capacity" name="capacity" value="${machine.capacity}" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="price_per_use">Price per Use (THB)</label>
+                        <label for="price_per_use">Price per use (฿)</label>
                         <input type="text" id="price_per_use" name="price_per_use" value="${machine.price_per_use}" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="washing_time">Washing Time (Minutes)</label>
+                        <label for="washing_time">Washing time (minutes)</label>
                         <input type="text" id="washing_time" name="washing_time" value="${machine.washing_time}" required>
                     </div>
 
                     <div class="form-group file-upload">
                         <label class="file-upload-label">
-                            <span class="file-upload-icon">📁</span>
-                            <span class="file-upload-text">Change Machine Photo</span>
+                            <span class="file-upload-icon material-icons" aria-hidden="true">upload_file</span>
+                            <span class="file-upload-text">Change machine photo</span>
                             <input type="file" name="machine_image" accept="image/*" style="display: none;">
                         </label>
                         <div class="selected-file-name"></div>
@@ -1191,11 +443,11 @@
 
                     <div class="modal-buttons">
                         <button type="button" class="cancel-btn" onclick="closeAddMachineModal()">Cancel</button>
-                        <button type="submit" class="submit-btn">Save Changes</button>
+                        <button type="submit" class="submit-btn">Save changes</button>
                     </div>
                 `;
                 
-                document.querySelector('#addMachineModal h2').textContent = 'Edit Machine';
+                document.querySelector('#addMachineModal h2').textContent = 'Edit machine';
                 document.getElementById('addMachineModal').style.display = 'block';
                 
                 initializeFileUpload();
@@ -1430,10 +682,10 @@
                 case 'available':
                     searchInput.value = '';
                     modeIndicator.innerHTML = '<i class="material-icons">check_circle</i><span>Available Now</span>';
-                    currentFilter = 'ว่าง';
-                    filterMachines('ว่าง');
+                    currentFilter = 'Available';
+                    filterMachines('Available');
                     
-                    const availableCount = document.querySelectorAll('[data-status="ว่าง"]').length;
+                    const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                     if (availableCount > 0) {
                         showRecommendation(
                             'Available Machines', 
@@ -1523,7 +775,7 @@
                         }
                         lastSearchType = 'time';
                     } else if (input.includes('available') || input.includes('free') || input.includes('now')) {
-                        shouldShow = status === 'ว่าง';
+                        shouldShow = status === 'Available';
                         isRecommended = shouldShow;
                         lastSearchType = 'available';
                     } else {
@@ -1538,12 +790,12 @@
                     isRecommended = false;
                 }
 
-                if (shouldShow && status === 'ว่าง' && isRecommended) {
+                if (shouldShow && status === 'Available' && isRecommended) {
                     card.classList.add('recommended');
                     recommendedMachines.push(card);
                 }
 
-                card.style.display = shouldShow ? 'block' : 'none';
+                card.style.display = shouldShow ? '' : 'none';
                 if (shouldShow) visibleCount++;
             });
 
@@ -1647,12 +899,12 @@
                 const cardStatus = card.dataset.status;
                 
                 if (status === 'all') {
-                    card.style.display = 'block';
+                    card.style.display = '';
                     visibleCount++;
                 } else if (status === 'in-use') {
                     
-                    if (cardStatus === 'กำลังทำงาน' || cardStatus === 'รอเริ่มทำงาน') {
-                        card.style.display = 'block';
+                    if (cardStatus === 'In progress' || cardStatus === 'Waiting') {
+                        card.style.display = '';
                         visibleCount++;
                     } else {
                         card.style.display = 'none';
@@ -1660,7 +912,7 @@
                 } else {
                     
                     if (cardStatus === status) {
-                        card.style.display = 'block';
+                        card.style.display = '';
                         visibleCount++;
                     } else {
                         card.style.display = 'none';
@@ -1681,8 +933,8 @@
                 emptyState.classList.remove('active');
             }
 
-            if (status === 'ว่าง') {
-                const availableCount = document.querySelectorAll('[data-status="ว่าง"]').length;
+            if (status === 'Available') {
+                const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                 if (availableCount > 0) {
                     showRecommendation(
                         'Available Machines', 
@@ -1724,8 +976,8 @@
                 const bStatus = b.dataset.status;
                 
                 if (sortValue === 'default') {
-                    if (aStatus === 'ว่าง' && bStatus !== 'ว่าง') return -1;
-                    if (aStatus !== 'ว่าง' && bStatus === 'ว่าง') return 1;
+                    if (aStatus === 'Available' && bStatus !== 'Available') return -1;
+                    if (aStatus !== 'Available' && bStatus === 'Available') return 1;
                     
                     const aRecommended = a.classList.contains('recommended');
                     const bRecommended = b.classList.contains('recommended');
@@ -1773,7 +1025,7 @@
             document.querySelector('[data-filter="all"]').classList.add('active');
             
             document.querySelectorAll('.machine-card').forEach(card => {
-                card.style.display = 'block';
+                card.style.display = '';
                 card.classList.remove('recommended');
             });
             

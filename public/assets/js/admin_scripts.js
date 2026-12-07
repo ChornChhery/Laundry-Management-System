@@ -1,25 +1,58 @@
 
 let bookingChartInstance = null;
 let revenueChartInstance = null;
+let latestChartData = null;
+
+function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function withAlpha(hex, alpha) {
+    const value = hex.replace('#', '');
+    const normalized = value.length === 3
+        ? value.split('').map(char => char + char).join('')
+        : value;
+    const number = parseInt(normalized, 16);
+    const red = (number >> 16) & 255;
+    const green = (number >> 8) & 255;
+    const blue = number & 255;
+    return 'rgba(' + red + ', ' + green + ', ' + blue + ', ' + alpha + ')';
+}
+
+const chartTheme = {
+    ink: cssVar('--ink'),
+    soft: cssVar('--ink-soft'),
+    line: cssVar('--line'),
+    accent: cssVar('--accent'),
+    accentStrong: cssVar('--accent-strong'),
+    success: cssVar('--success'),
+    info: cssVar('--info'),
+    warning: cssVar('--warning'),
+    danger: cssVar('--danger'),
+    surface: cssVar('--surface'),
+    font: cssVar('--font-sans')
+};
+
+Chart.defaults.font.family = chartTheme.font;
+Chart.defaults.color = chartTheme.soft;
 
 const colorPalette = [
-    { bg: 'rgba(54, 162, 235, 0.2)', border: 'rgba(54, 162, 235, 1)' },
-    { bg: 'rgba(255, 99, 132, 0.2)', border: 'rgba(255, 99, 132, 1)' },
-    { bg: 'rgba(75, 192, 192, 0.2)', border: 'rgba(75, 192, 192, 1)' },
-    { bg: 'rgba(255, 206, 86, 0.2)', border: 'rgba(255, 206, 86, 1)' },
-    { bg: 'rgba(153, 102, 255, 0.2)', border: 'rgba(153, 102, 255, 1)' },
-    { bg: 'rgba(255, 159, 64, 0.2)', border: 'rgba(255, 159, 64, 1)' },
-    { bg: 'rgba(199, 199, 199, 0.2)', border: 'rgba(199, 199, 199, 1)' },
-    { bg: 'rgba(83, 102, 255, 0.2)', border: 'rgba(83, 102, 255, 1)' },
-    { bg: 'rgba(255, 102, 196, 0.2)', border: 'rgba(255, 102, 196, 1)' },
-    { bg: 'rgba(102, 255, 178, 0.2)', border: 'rgba(102, 255, 178, 1)' }
-];
+    chartTheme.accent,
+    chartTheme.success,
+    chartTheme.info,
+    chartTheme.warning,
+    chartTheme.danger,
+    chartTheme.ink,
+    chartTheme.accentStrong,
+    chartTheme.soft
+].map(color => ({ bg: withAlpha(color, 0.18), border: color }));
 
 function getColor(index) {
     return colorPalette[index % colorPalette.length];
 }
 
 function updateCharts(data) {
+    latestChartData = data;
     const bookingCtx = document.getElementById('bookingChart').getContext('2d');
     const revenueCtx = document.getElementById('dailyRevenueChart').getContext('2d');
     
@@ -27,6 +60,7 @@ function updateCharts(data) {
     if (revenueChartInstance) revenueChartInstance.destroy();
     
     const userFilter = document.getElementById('userFilter').value;
+    const tickRotation = data.dates.length > 1 ? 45 : 0;
     
     if (userFilter === 'all' && data.userBookings) {
         
@@ -55,8 +89,8 @@ function updateCharts(data) {
                 datasets: [{
                     label: 'Number of Bookings',
                     data: aggregatedBookings,
-                    backgroundColor: 'rgba(100, 181, 246, 0.85)',
-                    borderColor: 'rgba(66, 165, 245, 1)',
+                    backgroundColor: withAlpha(chartTheme.accent, 0.8),
+                    borderColor: chartTheme.accent,
                     borderWidth: 0,
                     borderRadius: 8,
                     borderSkipped: false,
@@ -66,7 +100,7 @@ function updateCharts(data) {
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: true,
+                maintainAspectRatio: false,
                 aspectRatio: 2.2,
                 plugins: {
                     legend: {
@@ -78,12 +112,12 @@ function updateCharts(data) {
                             pointStyle: 'rect',
                             font: { size: 12, weight: '500' },
                             padding: 20,
-                            color: '#666'
+                            color: chartTheme.soft
                         }
                     },
                     tooltip: {
                         enabled: true,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        backgroundColor: withAlpha(chartTheme.ink, 0.9),
                         titleFont: { size: 13 },
                         bodyFont: { size: 12 },
                         padding: 10,
@@ -102,11 +136,11 @@ function updateCharts(data) {
                         ticks: {
                             stepSize: 2,
                             font: { size: 11 },
-                            color: '#666',
+                            color: chartTheme.soft,
                             padding: 8
                         },
                         grid: {
-                            color: 'rgba(0, 0, 0, 0.06)',
+                            color: withAlpha(chartTheme.ink, 0.06),
                             drawBorder: false
                         },
                         border: { display: false }
@@ -114,9 +148,9 @@ function updateCharts(data) {
                     x: {
                         ticks: {
                             font: { size: 11 },
-                            color: '#666',
-                            maxRotation: 45,
-                            minRotation: 45,
+                            color: chartTheme.soft,
+                            maxRotation: tickRotation,
+                            minRotation: tickRotation,
                             padding: 5
                         },
                         grid: { display: false },
@@ -142,23 +176,23 @@ function updateCharts(data) {
                 datasets: [{
                     label: 'Revenue (฿)',
                     data: aggregatedRevenue,
-                    backgroundColor: 'rgba(77, 208, 225, 0.1)',
-                    borderColor: 'rgba(77, 208, 225, 1)',
+                    backgroundColor: withAlpha(chartTheme.success, 0.1),
+                    borderColor: chartTheme.success,
                     borderWidth: 2,
                     tension: 0,
                     fill: false,
                     pointRadius: 4,
                     pointHoverRadius: 6,
-                    pointBackgroundColor: 'rgba(77, 208, 225, 1)',
-                    pointBorderColor: '#fff',
+                    pointBackgroundColor: chartTheme.success,
+                    pointBorderColor: chartTheme.surface,
                     pointBorderWidth: 1,
-                    pointHoverBackgroundColor: 'rgba(77, 208, 225, 1)',
-                    pointHoverBorderColor: '#fff'
+                    pointHoverBackgroundColor: chartTheme.success,
+                    pointHoverBorderColor: chartTheme.surface
                 }]
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: true,
+                maintainAspectRatio: false,
                 aspectRatio: 2.2,
                 plugins: {
                     legend: {
@@ -170,12 +204,12 @@ function updateCharts(data) {
                             pointStyle: 'rect',
                             font: { size: 12, weight: '500' },
                             padding: 20,
-                            color: '#666'
+                            color: chartTheme.soft
                         }
                     },
                     tooltip: {
                         enabled: true,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        backgroundColor: withAlpha(chartTheme.ink, 0.9),
                         titleFont: { size: 13 },
                         bodyFont: { size: 12 },
                         padding: 10,
@@ -196,11 +230,11 @@ function updateCharts(data) {
                                 return '฿' + value.toLocaleString();
                             },
                             font: { size: 11 },
-                            color: '#666',
+                            color: chartTheme.soft,
                             padding: 8
                         },
                         grid: {
-                            color: 'rgba(0, 0, 0, 0.06)',
+                            color: withAlpha(chartTheme.ink, 0.06),
                             drawBorder: false
                         },
                         border: { display: false }
@@ -208,9 +242,9 @@ function updateCharts(data) {
                     x: {
                         ticks: {
                             font: { size: 11 },
-                            color: '#666',
-                            maxRotation: 45,
-                            minRotation: 45,
+                            color: chartTheme.soft,
+                            maxRotation: tickRotation,
+                            minRotation: tickRotation,
                             padding: 5
                         },
                         grid: { display: false },
@@ -238,8 +272,8 @@ function updateCharts(data) {
                 datasets: [{
                     label: 'Number of Bookings',
                     data: data.bookings,
-                    backgroundColor: 'rgba(100, 181, 246, 0.85)',
-                    borderColor: 'rgba(66, 165, 245, 1)',
+                    backgroundColor: withAlpha(chartTheme.accent, 0.8),
+                    borderColor: chartTheme.accent,
                     borderWidth: 0,
                     borderRadius: 8,
                     borderSkipped: false,
@@ -249,7 +283,7 @@ function updateCharts(data) {
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: true,
+                maintainAspectRatio: false,
                 aspectRatio: 2.2,
                 plugins: {
                     legend: {
@@ -261,12 +295,12 @@ function updateCharts(data) {
                             pointStyle: 'rect',
                             font: { size: 12, weight: '500' },
                             padding: 20,
-                            color: '#666'
+                            color: chartTheme.soft
                         }
                     },
                     tooltip: {
                         enabled: true,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        backgroundColor: withAlpha(chartTheme.ink, 0.9),
                         titleFont: { size: 13 },
                         bodyFont: { size: 12 },
                         padding: 10,
@@ -285,11 +319,11 @@ function updateCharts(data) {
                         ticks: {
                             stepSize: 2,
                             font: { size: 11 },
-                            color: '#666',
+                            color: chartTheme.soft,
                             padding: 8
                         },
                         grid: {
-                            color: 'rgba(0, 0, 0, 0.06)',
+                            color: withAlpha(chartTheme.ink, 0.06),
                             drawBorder: false
                         },
                         border: { display: false }
@@ -297,9 +331,9 @@ function updateCharts(data) {
                     x: {
                         ticks: {
                             font: { size: 11 },
-                            color: '#666',
-                            maxRotation: 45,
-                            minRotation: 45,
+                            color: chartTheme.soft,
+                            maxRotation: tickRotation,
+                            minRotation: tickRotation,
                             padding: 5
                         },
                         grid: { display: false },
@@ -325,21 +359,21 @@ function updateCharts(data) {
                 datasets: [{
                     label: 'Revenue (฿)',
                     data: data.revenue,
-                    backgroundColor: 'rgba(77, 208, 225, 0.1)',
-                    borderColor: 'rgba(77, 208, 225, 1)',
+                    backgroundColor: withAlpha(chartTheme.success, 0.1),
+                    borderColor: chartTheme.success,
                     borderWidth: 2,
                     tension: 0,
                     fill: false,
                     pointRadius: 4,
                     pointHoverRadius: 6,
-                    pointBackgroundColor: 'rgba(77, 208, 225, 1)',
-                    pointBorderColor: '#fff',
+                    pointBackgroundColor: chartTheme.success,
+                    pointBorderColor: chartTheme.surface,
                     pointBorderWidth: 1
                 }]
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: true,
+                maintainAspectRatio: false,
                 aspectRatio: 2.2,
                 plugins: {
                     legend: {
@@ -351,12 +385,12 @@ function updateCharts(data) {
                             pointStyle: 'rect',
                             font: { size: 12, weight: '500' },
                             padding: 20,
-                            color: '#666'
+                            color: chartTheme.soft
                         }
                     },
                     tooltip: {
                         enabled: true,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        backgroundColor: withAlpha(chartTheme.ink, 0.9),
                         titleFont: { size: 13 },
                         bodyFont: { size: 12 },
                         padding: 10,
@@ -377,11 +411,11 @@ function updateCharts(data) {
                                 return '฿' + value.toLocaleString();
                             },
                             font: { size: 11 },
-                            color: '#666',
+                            color: chartTheme.soft,
                             padding: 8
                         },
                         grid: {
-                            color: 'rgba(0, 0, 0, 0.06)',
+                            color: withAlpha(chartTheme.ink, 0.06),
                             drawBorder: false
                         },
                         border: { display: false }
@@ -389,9 +423,9 @@ function updateCharts(data) {
                     x: {
                         ticks: {
                             font: { size: 11 },
-                            color: '#666',
-                            maxRotation: 45,
-                            minRotation: 45,
+                            color: chartTheme.soft,
+                            maxRotation: tickRotation,
+                            minRotation: tickRotation,
                             padding: 5
                         },
                         grid: { display: false },
@@ -416,8 +450,25 @@ document.addEventListener('DOMContentLoaded', function() {
     const navLinks = document.querySelectorAll('.nav-menu a');
 
     function showSection(sectionId) {
+        const target = document.getElementById(sectionId);
+        if (!target) return;
         sections.forEach(section => section.style.display = 'none');
-        document.getElementById(sectionId).style.display = 'block';
+        target.style.display = 'block';
+        if (sectionId === 'reports') {
+            requestAnimationFrame(() => {
+                if (latestChartData) updateCharts(latestChartData);
+            });
+        }
+        if (sectionId === 'users') {
+            requestAnimationFrame(() => {
+                const canvas = document.getElementById('userActivityChart');
+                const chart = canvas ? Chart.getChart(canvas) : null;
+                if (chart) {
+                    chart.resize();
+                    chart.update('none');
+                }
+            });
+        }
     }
 
     navLinks.forEach(link => {
@@ -475,19 +526,59 @@ document.addEventListener('DOMContentLoaded', function() {
         data: {
             labels: window.adminData.userStats.map(u => u.username),
             datasets: [{
-                label: 'Total Bookings',
+                label: 'Total bookings',
                 data: window.adminData.userStats.map(u => u.total_bookings),
-                backgroundColor: 'rgba(54, 162, 235, 0.5)'
+                backgroundColor: withAlpha(chartTheme.accent, 0.8),
+                borderColor: chartTheme.accent,
+                borderWidth: 0,
+                borderRadius: 8,
+                borderSkipped: false,
+                barPercentage: 0.7,
+                categoryPercentage: 0.8
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                title: { display: true, text: 'User Booking Activity', font: { size: 16 } },
-                legend: { position: 'bottom' }
+                legend: {
+                    position: 'top',
+                    align: 'center',
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'rect',
+                        font: { size: 12, weight: '500' },
+                        padding: 20,
+                        color: chartTheme.soft
+                    }
+                }
             },
-            scales: { y: { beginAtZero: true } }
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        font: { size: 11 },
+                        color: chartTheme.soft,
+                        padding: 8
+                    },
+                    grid: {
+                        color: withAlpha(chartTheme.ink, 0.06),
+                        drawBorder: false
+                    },
+                    border: { display: false }
+                },
+                x: {
+                    ticks: {
+                        font: { size: 11 },
+                        color: chartTheme.soft,
+                        maxRotation: 0,
+                        minRotation: 0,
+                        padding: 5
+                    },
+                    grid: { display: false },
+                    border: { display: false }
+                }
+            }
         }
     });
     

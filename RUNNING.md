@@ -269,12 +269,12 @@ Database settings live in `app/Config/config.php` and fall back to XAMPP default
 - Comments were removed across PHP, JS, CSS, HTML, and SQL using a tokenizer-based pass (safe for PHP strings/heredocs and SQL executable `/*! ... */` directives).
 - Only genuinely useful comments were kept: the `connectDB.php` file header and a `SECURITY` note in `booking.php`.
 - `connectDB.php` was made environment-aware (Docker + XAMPP).
-- `washing_machines.status` enum was extended with `ไม่ใช้งาน` and `กำลังใช้งาน`, which the admin code uses.
+- `washing_machines.status` enum was extended with `Out of service` and `In use`, which the admin code uses.
 - PHP lint and page smoke tests were run after cleanup; the stripped SQL was re-imported into a scratch database successfully.
 - The application was rewritten into an MVC structure under `app/` with a single front controller at `public/index.php`; Apache now serves `public/` as the document root.
 - The previous procedural pages were moved to `legacy/` for reference.
 - Added `ON UPDATE CASCADE` to `bookings_ibfk_1` so profile username changes work.
-- Fixed the dashboard revenue query typo (`เสร็จสิ้น`).
+- Fixed the dashboard revenue query typo (`Completed`).
 - Set MariaDB to `+07:00` so DB `NOW()` and PHP `Asia/Bangkok` agree during booking-window checks.
 
 > A backup of the pre-cleanup project is at `C:\Users\Dell\AppData\Local\Temp\opencode\laundry-backup` (temporary).

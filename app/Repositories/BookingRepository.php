@@ -23,23 +23,23 @@ class BookingRepository
         try {
             $stmt = $this->db->prepare(
                 "SELECT status FROM washing_machines
-                 WHERE machine_name = ? AND status = 'ว่าง'
+                 WHERE machine_name = ? AND status = 'Available'
                  FOR UPDATE"
             );
             $stmt->execute([$machineName]);
             if (!$stmt->fetch()) {
-                throw new Exception('เครื่องซักผ้าไม่ว่าง กรุณาเลือกเครื่องอื่น');
+                throw new Exception('Washing machine is not available. Please choose another machine.');
             }
 
             $stmt = $this->db->prepare(
                 "INSERT INTO bookings
                     (booking_reference, username, machine_name, booking_date, usage_status)
-                 VALUES (?, ?, ?, NOW(), 'รอเริ่มทำงาน')"
+                 VALUES (?, ?, ?, NOW(), 'Waiting')"
             );
             $stmt->execute([$reference, $username, $machineName]);
 
             $stmt = $this->db->prepare(
-                "UPDATE washing_machines SET status = 'รอเริ่มทำงาน' WHERE machine_name = ?"
+                "UPDATE washing_machines SET status = 'Waiting' WHERE machine_name = ?"
             );
             $stmt->execute([$machineName]);
 
@@ -56,16 +56,16 @@ class BookingRepository
             "UPDATE bookings b
              JOIN washing_machines w ON b.machine_name = w.machine_name
              SET b.usage_status = CASE
-                    WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
-                        THEN 'ไม่เสร็จ'
-                    WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW()
-                        THEN 'เสร็จสิ้น'
+                    WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
+                        THEN 'Incomplete'
+                    WHEN b.usage_status = 'In progress' AND b.end_time < NOW()
+                        THEN 'Completed'
                  END,
-                 w.status = 'ว่าง'
-             WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+                 w.status = 'Available'
+             WHERE b.usage_status IN ('Waiting', 'In progress')
              AND (
-                 (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-                 OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+                 (b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+                 OR (b.usage_status = 'In progress' AND b.end_time < NOW())
              )"
         );
         $stmt->execute();
@@ -108,7 +108,7 @@ class BookingRepository
 
             if (
                 !$booking ||
-                $booking['usage_status'] !== 'รอเริ่มทำงาน' ||
+                $booking['usage_status'] !== 'Waiting' ||
                 $booking['username'] !== $username ||
                 (strtotime((string) $booking['booking_date']) + (30 * 60)) < time()
             ) {
@@ -119,13 +119,13 @@ class BookingRepository
                 "UPDATE bookings
                  SET start_time = NOW(),
                      end_time = DATE_ADD(NOW(), INTERVAL ? MINUTE),
-                     usage_status = 'กำลังทำงาน'
+                     usage_status = 'In progress'
                  WHERE booking_reference = ? AND username = ?"
             );
             $stmt->execute([$minutes, $reference, $username]);
 
             $stmt = $this->db->prepare(
-                "UPDATE washing_machines SET status = 'กำลังทำงาน' WHERE machine_name = ?"
+                "UPDATE washing_machines SET status = 'In progress' WHERE machine_name = ?"
             );
             $stmt->execute([$machineName]);
 
@@ -142,12 +142,12 @@ class BookingRepository
             "UPDATE bookings b
              JOIN washing_machines w ON b.machine_name = w.machine_name
              SET b.usage_status = CASE
-                    WHEN b.start_time IS NULL THEN 'ไม่เสร็จ'
-                    ELSE 'เสร็จสิ้น'
+                    WHEN b.start_time IS NULL THEN 'Incomplete'
+                    ELSE 'Completed'
                  END,
-                 w.status = 'ว่าง'
+                 w.status = 'Available'
              WHERE b.booking_reference = ?
-             AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')"
+             AND b.usage_status IN ('Waiting', 'In progress')"
         );
         $stmt->execute([$reference]);
     }
@@ -168,7 +168,7 @@ class BookingRepository
                 TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)) AS booking_remaining
             FROM washing_machines w
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
-                AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+                AND b.usage_status IN ('Waiting', 'In progress')
             WHERE w.machine_name = ?"
         );
         $stmt->execute([$machineName]);
@@ -177,7 +177,7 @@ class BookingRepository
             return $result;
         }
         return [
-            'status'            => 'ว่าง',
+            'status'            => 'Available',
             'booking_reference' => null,
             'booking_username'  => null,
             'start_time'        => null,
@@ -193,16 +193,16 @@ class BookingRepository
     public function finishExpired(): void
     {
         $stmt = $this->db->prepare(
-            "UPDATE bookings SET usage_status = 'เสร็จสิ้น'
-             WHERE end_time <= NOW() AND usage_status = 'กำลังทำงาน'"
+            "UPDATE bookings SET usage_status = 'Completed'
+             WHERE end_time <= NOW() AND usage_status = 'In progress'"
         );
         $stmt->execute();
 
         $stmt = $this->db->prepare(
-            "UPDATE washing_machines SET status = 'ว่าง'
+            "UPDATE washing_machines SET status = 'Available'
              WHERE machine_name IN (
                 SELECT DISTINCT machine_name FROM bookings
-                WHERE usage_status = 'เสร็จสิ้น' AND end_time <= NOW()
+                WHERE usage_status = 'Completed' AND end_time <= NOW()
              )"
         );
         $stmt->execute();

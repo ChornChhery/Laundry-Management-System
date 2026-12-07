@@ -5,30 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Machine Status - Jamoon Laundry</title>
     <link rel="icon" href="assets/images/logo.png">
-    <link rel="stylesheet" href="assets/css/style4.css">
 </head>
-<body>
+<body class="page-machine-status">
     <div id="overlay" class="overlay" style="display: none;"></div>
 
     <header class="header">
         <div class="logo">
             <img src="assets/images/logo.png" alt="Jamoon Laundry">
         </div>
-        <nav class="nav-menu">
+        <nav class="nav-menu" id="primary-nav" aria-label="Primary">
             <a href="dashboard.php">Home</a>
-            <a href="about.php">About Us</a>
-            <a href="about.php">Contact Us</a>
+            <a href="about.php">About us</a>
+            <a href="about.php#contact">Contact us</a>
             <a href="history.php">History</a>
         </nav>
         <div class="profile-section">
-            <div class="profile-image" onclick="window.location.href='profile.php'">
+            <a class="profile-image" href="profile.php" aria-label="Open profile">
                 <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-            </div>
+            </a>
             <div class="profile-info">
                 <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+            <span class="nav-toggle-icon" aria-hidden="true"></span>
+        </button>
     </header>
 
     <div class="booking-container">
@@ -38,41 +40,41 @@
                     <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
                 </div>
                 <div class="machine-info">
-                    <h2><?php echo e($machine['machine_name']); ?></h2>
+                    <h1><?php echo e($machine['machine_name']); ?></h1>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                    <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
                     
-                    <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'รอเริ่มทำงาน' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
+                    <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'Waiting' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
                         <div id="bookingWindowTimer" class="timer-display">
-                            เหลือเวลา: <span id="remainingBookingTime"><?php 
+                            Time left: <span id="remainingBookingTime"><?php 
                                 $minutes = floor($machine['remaining_minutes']);
                                 echo sprintf('%2d', $minutes);
-                            ?></span> นาที
+                            ?></span> minutes
                         </div>
                         <button id="startWashing" 
                                 class="confirm-button"
                                 onclick="startWashingTimer('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>')">
-                            เริ่มซักผ้า
+                            Start washing
                         </button>
-                    <?php elseif ($machine['usage_status'] === 'กำลังทำงาน'): ?>
+                    <?php elseif ($machine['usage_status'] === 'In progress'): ?>
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php 
                                 $minutes = floor($machine['remaining_minutes']);
                                 echo sprintf('%2d', $minutes);
                             ?> </span></p>
                         </div>
-                    <?php elseif ($machine['status'] === 'ว่าง' && $machine['usage_status'] !== 'กำลังทำงาน'): ?>
+                    <?php elseif ($machine['status'] === 'Available' && $machine['usage_status'] !== 'In progress'): ?>
                         <div class="machine-timer">
-                            <p class="status-text">ว่าง</p>
-                            <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">จองเครื่องใหม่</button>
+                            <p class="status-text">Available</p>
+                            <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">Book again</button>
                         </div>
                     <?php else: ?>
                         <div class="machine-timer">
                             <p class="status-text"><?php echo e($machine['status']); ?></p>
                             <?php if ($machine['remaining_minutes'] > 0): ?>
-                                <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
+                                <p class="timer-text">Time left: <span id="remainingTime"><?php 
                                     $minutes = floor($machine['remaining_minutes']);
                                     echo sprintf('%2d', $minutes);
                                 ?></span></p>
@@ -83,8 +85,8 @@
             </div>
         <?php else: ?>
             <div class="error-message">
-                <p>ไม่พบข้อมูลเครื่องซักผ้า</p>
-                <button onclick="location.href='dashboard.php'" class="return-button">กลับหน้าหลัก</button>
+                <h1>Washing machine not found</h1>
+                <button onclick="location.href='dashboard.php'" class="return-button">Back to home</button>
             </div>
         <?php endif; ?>
     </div>
@@ -94,10 +96,10 @@ const BOOKING_WINDOW = 30 * 60;
 const RESET_WINDOW = 2 * 60; 
 
 
-if (document.querySelector('.status-text')?.textContent === 'ว่าง') {
+if (document.querySelector('.status-text')?.textContent === 'Available') {
     
     setTimeout(() => {
-        window.location.href = 'booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';
+        window.location.href = 'booking.php?machine=<?php echo urlencode((string) ($machine['machine_name'] ?? '')); ?>';
     }, 1000); 
 }
 
@@ -125,15 +127,15 @@ function startBookingWindowTimer() {
         const seconds = timeLeft % 60;
         
         if (timeLeft > 0) {
-            timerDisplay.textContent = `เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            timerDisplay.textContent = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
         } else {
-            timerDisplay.textContent = `เหลือเวลา: 00 : 00 นาที`;
+            timerDisplay.textContent = `Time left: 00 : 00 minutes`;
         }
 
         if (timeLeft <= 0) {
             clearInterval(bookingInterval);
             startButton.disabled = true;
-            startResetPeriod('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>');
+            startResetPeriod('<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>', '<?php echo addslashes((string) ($machine['booking_reference'] ?? '')); ?>');
         }
     }, 1000);
 }
@@ -149,7 +151,7 @@ function startWashingTimer(machineName, bookingReference) {
     formData.append('action', 'start_washing');
     formData.append('machine_name', machineName);
     formData.append('booking_reference', bookingReference);
-    formData.append('washing_time', <?php echo $machine['washing_time']; ?>);
+    formData.append('washing_time', <?php echo (int) ($machine['washing_time'] ?? 0); ?>);
     formData.append('username', '<?php echo $_SESSION['username']; ?>'); 
 
     fetch('machine_status.php', {
@@ -164,7 +166,7 @@ function startWashingTimer(machineName, bookingReference) {
         if (result.success) {
             window.location.reload(); 
         } else {
-            alert('ไม่สามารถเริ่มการซักผ้าได้: ' + (result.error || 'เกิดข้อผิดพลาด'));
+            alert('Could not start the wash: ' + (result.error || 'An error occurred'));
             if (startButton) {
                 startButton.disabled = false;
                 startButton.style.display = 'block';
@@ -173,7 +175,7 @@ function startWashingTimer(machineName, bookingReference) {
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('เกิดข้อผิดพลาด: ' + error.message);
+        alert('An error occurred: ' + error.message);
         if (startButton) {
             startButton.disabled = false;
             startButton.style.display = 'block';
@@ -193,12 +195,12 @@ function startWashingCountdown() {
         const seconds = timeLeft % 60;
         
         if (timeLeft > 0) {
-            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `00 : 00 นาที`;
+            const newText = `00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
@@ -206,7 +208,7 @@ function startWashingCountdown() {
 
         if (timeLeft <= 0) {
             clearInterval(washingInterval);
-            startResetPeriod('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>');
+            startResetPeriod('<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>', '<?php echo addslashes((string) ($machine['booking_reference'] ?? '')); ?>');
         }
     }, 1000);
 }
@@ -220,16 +222,16 @@ function startResetPeriod(machineName, bookingReference) {
         const seconds = resetTimeLeft % 60;
         if (resetTimeLeft > 0) {
             const newHtml = `
-                <p class="status-text">กำลังรีเซ็ตเครื่อง</p>
-                <p class="timer-text">เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}</p>
+                <p class="status-text">Resetting machine</p>
+                <p class="timer-text">Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}</p>
             `;
             if (timerDisplay.innerHTML !== newHtml) {
                 timerDisplay.innerHTML = newHtml;
             }
         } else {
             const newHtml = `
-                <p class="status-text">กำลังรีเซ็ตเครื่อง</p>
-                <p class="timer-text">เหลือเวลา: 00 : 00</p>
+                <p class="status-text">Resetting machine</p>
+                <p class="timer-text">Time left: 00 : 00</p>
             `;
             if (timerDisplay.innerHTML !== newHtml) {
                 timerDisplay.innerHTML = newHtml;
@@ -264,7 +266,7 @@ function startResetPeriod(machineName, bookingReference) {
 }
 
 function checkMachineStatus() {
-    const machineId = '<?php echo $machine['machine_name']; ?>';
+    const machineId = '<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>';
     fetch('machine_status.php', {
         method: 'POST',
         headers: {
@@ -284,8 +286,8 @@ function checkMachineStatus() {
             
             if (statusTextElement.textContent !== data.status) {
                 
-                if (data.status === 'ว่าง') {
-                    window.location.href = 'booking.php?machine=<?php echo $machine['machine_name']; ?>';
+                if (data.status === 'Available') {
+                    window.location.href = 'booking.php?machine=<?php echo urlencode((string) ($machine['machine_name'] ?? '')); ?>';
                 } else {
                     
                     window.location.reload();

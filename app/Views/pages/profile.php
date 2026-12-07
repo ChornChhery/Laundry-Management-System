@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - Jamoon Laundry</title>
-    <link rel="stylesheet" href="assets/css/style2.css">
+    <link rel="icon" href="assets/images/logo.png">
 </head>
-<body>
+<body class="page-profile">
     <?php if ($_SESSION['username'] === 'admin@jamoon'): ?>
         
         <header class="header">
             <div class="logo">
                 <img src="assets/images/logo.png" alt="Jamoon Laundry">
             </div>
-            <nav class="nav-menu">
+            <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Dashboard</a>
                 <a href="admin.php#machines">Machines</a>
                 <a href="admin.php#users">Users</a>
@@ -28,6 +28,9 @@
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+                <span class="nav-toggle-icon" aria-hidden="true"></span>
+            </button>
         </header>
     <?php else: ?>
         
@@ -35,10 +38,10 @@
             <div class="logo">
                 <img src="assets/images/logo.png" alt="Jamoon Laundry">
             </div>
-            <nav class="nav-menu">
+            <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Home</a>
-                <a href="about.php">About Us</a>
-                <a href="about.php">Contact Us</a>
+                <a href="about.php">About us</a>
+                <a href="about.php#contact">Contact us</a>
                 <a href="history.php">History</a>
             </nav>
             <div class="profile-section">
@@ -50,6 +53,9 @@
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+                <span class="nav-toggle-icon" aria-hidden="true"></span>
+            </button>
         </header>
     <?php endif; ?>
 
@@ -72,7 +78,7 @@
                     id="preview-image"
                 >
                 <div class="image-overlay">
-                    <span>Change Photo</span>
+                    <span>Change photo</span>
                 </div>
             </div>
             <div class="profile-info">
@@ -95,22 +101,22 @@
             >
             
             <div class="form-group">
-                <label>Username</label>
-                <input type="text" name="new_username" value="<?php echo htmlspecialchars($username); ?>">
+                <label for="new_username">Username</label>
+                <input type="text" id="new_username" name="new_username" value="<?php echo htmlspecialchars($username); ?>">
             </div>
 
             <div class="form-group">
-                <label>New Password (leave blank to keep current)</label>
+                <label for="new_password">New password (leave blank to keep current)</label>
                 <input type="password" name="new_password" id="new_password">
             </div>
 
             <div class="form-group">
-                <label>Confirm New Password</label>
+                <label for="confirm_password">Confirm new password</label>
                 <input type="password" name="confirm_password" id="confirm_password">
             </div>
 
             <div class="action-buttons">
-                <button type="submit" class="save-button">Save Changes</button>
+                <button type="submit" class="save-button">Save changes</button>
                 <a href="dashboard.php" class="cancel-button">Cancel</a>
             </div>
         </form>

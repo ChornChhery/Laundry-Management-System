@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     $pdo->beginTransaction();
                     
-                    $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
+                    $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
                     $result = $stmt->execute([$_POST['machine_name']]);
                     
                     if ($result) {
@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $newStatus = $_POST['new_status'];
                     } else {
                         
-                        $newStatus = ($currentStatus === 'ว่าง') ? 'กำลังใช้งาน' : 'ว่าง';
+                        $newStatus = ($currentStatus === 'Available') ? 'In use' : 'Available';
                     }
                     
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = ? WHERE machine_name = ?");
@@ -171,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_POST['washing_time']
                         ]);
                         
-                        $stmt2 = $pdo->prepare("INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'ว่าง')");
+                        $stmt2 = $pdo->prepare("INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'Available')");
                         $stmt2->execute([
                             $_POST['machine_name'],
                             $_POST['serial_number'],
@@ -253,9 +253,9 @@ try {
             b.end_time
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
-        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
-        WHERE w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
-        ORDER BY w.status = 'ว่าง' DESC, w.machine_name ASC");
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('In progress', 'Waiting')
+        WHERE w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
+        ORDER BY w.status = 'Available' DESC, w.machine_name ASC");
         $stmt->execute();
     } else {
         
@@ -268,9 +268,9 @@ try {
             b.end_time
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
-        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
-        WHERE w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
-        ORDER BY w.status = 'ว่าง' DESC, m.capacity ASC");
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name AND b.usage_status IN ('In progress', 'Waiting')
+        WHERE w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
+        ORDER BY w.status = 'Available' DESC, m.capacity ASC");
         $stmt->execute();
     }
     $machines = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -319,16 +319,16 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
-            THEN 'ไม่เสร็จ'
-            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
-            THEN 'เสร็จสิ้น'
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            THEN 'Incomplete'
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            THEN 'Completed'
         END,
-        w.status = 'ว่าง'
-    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+        w.status = 'Available'
+    WHERE b.usage_status IN ('Waiting', 'In progress')
     AND (
-        (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-        OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+        (b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+        OR (b.usage_status = 'In progress' AND b.end_time < NOW())
     )"
 );
 $stmt->execute();
@@ -1168,7 +1168,7 @@ $stmt->execute();
             <div class="machines-grid">
                 <?php foreach ($machines as $machine): ?>
                     <div class="machine-card" data-machine="<?php echo $machine['machine_name']; ?>" data-status="<?php echo $machine['status']; ?>">
-                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : 'status-in-use'; ?>">
+                        <p class="machine-status <?php echo $machine['status'] === 'Available' ? 'status-available' : 'status-in-use'; ?>">
                                     <?php echo $machine['status']; ?>
                         </p>
                         <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
@@ -1198,9 +1198,9 @@ $stmt->execute();
                     <div class="form-group">
                         <label for="statusSelect">Select New Status:</label>
                         <select id="statusSelect" name="statusSelect" class="custom-select">
-                            <option value="ว่าง">Available</option>
-                            <option value="กำลังใช้งาน">In Use</option>
-                            <option value="ไม่ใช้งาน">Out of Service/Broken</option>
+                            <option value="Available">Available</option>
+                            <option value="In use">In Use</option>
+                            <option value="Out of service">Out of Service/Broken</option>
                         </select>
                     </div>
                     <input type="hidden" id="currentMachineName" name="currentMachineName" value="">
@@ -1353,15 +1353,15 @@ $stmt->execute();
                     All
                     <span class="count" id="countAll"><?php echo count($machines); ?></span>
                 </button>
-                <button class="filter-button" data-filter="ว่าง" onclick="filterMachines('ว่าง')">
+                <button class="filter-button" data-filter="Available" onclick="filterMachines('Available')">
                     <i class="material-icons">check_circle</i>
                     Available
-                    <span class="count" id="countAvailable"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'ว่าง')); ?></span>
+                    <span class="count" id="countAvailable"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'Available')); ?></span>
                 </button>
                 <button class="filter-button" data-filter="in-use" onclick="filterMachines('in-use')">
                     <i class="material-icons">hourglass_empty</i>
                     In Use
-                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'กำลังทำงาน' || $m['status'] === 'รอเริ่มทำงาน')); ?></span>
+                    <span class="count" id="countInUse"><?php echo count(array_filter($machines, fn($m) => $m['status'] === 'In progress' || $m['status'] === 'Waiting')); ?></span>
                 </button>
             </div>
 
@@ -1393,20 +1393,20 @@ $stmt->execute();
                      data-time="<?php echo $machine['washing_time']; ?>"
                      data-name="<?php echo strtolower($machine['machine_name']); ?>">
                     <a href="booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>" class="machine-link">
-                        <p class="machine-status <?php echo $machine['status'] === 'ว่าง' ? 'status-available' : ($machine['status'] === 'ไม่ใช้งาน' ? 'status-out-of-service' : 'status-in-use'); ?>">
+                        <p class="machine-status <?php echo $machine['status'] === 'Available' ? 'status-available' : ($machine['status'] === 'Out of service' ? 'status-out-of-service' : 'status-in-use'); ?>">
                             <?php echo $machine['status']; ?>
                         </p>
-                        <?php if ($machine['status'] === 'กำลังทำงาน' || $machine['status'] === 'รอเริ่มทำงาน'): ?>
+                        <?php if ($machine['status'] === 'In progress' || $machine['status'] === 'Waiting'): ?>
                         <div class="machine-timer-display">
-                            <span class="timer-label"><?php echo $machine['status'] === 'กำลังทำงาน' ? 'Ends in:' : 'Starts in:'; ?></span>
+                            <span class="timer-label"><?php echo $machine['status'] === 'In progress' ? 'Ends in:' : 'Starts in:'; ?></span>
                             <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
                         </div>
                         <script>
                             
                             document.addEventListener('DOMContentLoaded', function() {
-                                <?php if ($machine['status'] === 'กำลังทำงาน' && !empty($machine['end_time'])): ?>
+                                <?php if ($machine['status'] === 'In progress' && !empty($machine['end_time'])): ?>
                                     updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
-                                <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && !empty($machine['start_time'])): ?>
+                                <?php elseif ($machine['status'] === 'Waiting' && !empty($machine['start_time'])): ?>
                                     updateReservationTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['start_time']; ?>').getTime());
                                 <?php endif; ?>
                             });
@@ -1418,25 +1418,25 @@ $stmt->execute();
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> ฿</p>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">schedule</i> Time: <?php echo $machine['washing_time']; ?> min</p>
                         
-                        <?php if ($machine['status'] === 'ว่าง'): ?>
+                        <?php if ($machine['status'] === 'Available'): ?>
                             <button class="booking-button">Book Now</button>
                         <?php else: ?>
                             <button class="booking-button" disabled>
                                 <?php 
                                 switch($machine['status']) {
-                                    case 'กำลังทำงาน':
+                                    case 'In progress':
                                         echo 'In Use';
                                         break;
-                                    case 'รอเริ่มทำงาน':
+                                    case 'Waiting':
                                         echo 'Reserved';
                                         break;
-                                    case 'ไม่เสร็จ':
+                                    case 'Incomplete':
                                         echo 'Incomplete';
                                         break;
-                                    case 'เสร็จสิ้น':
+                                    case 'Completed':
                                         echo 'Completed';
                                         break;
-                                    case 'ไม่ใช้งาน':
+                                    case 'Out of service':
                                         echo 'Out of Service';
                                         break;
                                     default:
@@ -1765,10 +1765,10 @@ $stmt->execute();
                 case 'available':
                     searchInput.value = '';
                     modeIndicator.innerHTML = '<i class="material-icons">check_circle</i><span>Available Now</span>';
-                    currentFilter = 'ว่าง';
-                    filterMachines('ว่าง');
+                    currentFilter = 'Available';
+                    filterMachines('Available');
                     
-                    const availableCount = document.querySelectorAll('[data-status="ว่าง"]').length;
+                    const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                     if (availableCount > 0) {
                         showRecommendation(
                             'Available Machines', 
@@ -1858,7 +1858,7 @@ $stmt->execute();
                         }
                         lastSearchType = 'time';
                     } else if (input.includes('available') || input.includes('free') || input.includes('now')) {
-                        shouldShow = status === 'ว่าง';
+                        shouldShow = status === 'Available';
                         isRecommended = shouldShow;
                         lastSearchType = 'available';
                     } else {
@@ -1873,7 +1873,7 @@ $stmt->execute();
                     isRecommended = false;
                 }
 
-                if (shouldShow && status === 'ว่าง' && isRecommended) {
+                if (shouldShow && status === 'Available' && isRecommended) {
                     card.classList.add('recommended');
                     recommendedMachines.push(card);
                 }
@@ -1986,7 +1986,7 @@ $stmt->execute();
                     visibleCount++;
                 } else if (status === 'in-use') {
                     
-                    if (cardStatus === 'กำลังทำงาน' || cardStatus === 'รอเริ่มทำงาน') {
+                    if (cardStatus === 'In progress' || cardStatus === 'Waiting') {
                         card.style.display = 'block';
                         visibleCount++;
                     } else {
@@ -2016,8 +2016,8 @@ $stmt->execute();
                 emptyState.classList.remove('active');
             }
 
-            if (status === 'ว่าง') {
-                const availableCount = document.querySelectorAll('[data-status="ว่าง"]').length;
+            if (status === 'Available') {
+                const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                 if (availableCount > 0) {
                     showRecommendation(
                         'Available Machines', 
@@ -2059,8 +2059,8 @@ $stmt->execute();
                 const bStatus = b.dataset.status;
                 
                 if (sortValue === 'default') {
-                    if (aStatus === 'ว่าง' && bStatus !== 'ว่าง') return -1;
-                    if (aStatus !== 'ว่าง' && bStatus === 'ว่าง') return 1;
+                    if (aStatus === 'Available' && bStatus !== 'Available') return -1;
+                    if (aStatus !== 'Available' && bStatus === 'Available') return 1;
                     
                     const aRecommended = a.classList.contains('recommended');
                     const bRecommended = b.classList.contains('recommended');

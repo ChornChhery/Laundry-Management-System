@@ -15,19 +15,19 @@
                 bookingCards.forEach(card => {
                     switch(filter) {
                         case 'all':
-                            card.style.display = 'block';
+                            card.style.display = '';
                             break;
                             
                         case 'completed':
-                            card.style.display = card.dataset.status === 'เสร็จสิ้น' ? 'block' : 'none';
+                            card.style.display = card.dataset.status === 'Completed' ? '' : 'none';
                             break;
                             
                         case 'pending':
-                            card.style.display = ['รอเริ่มทำงาน', 'กำลังทำงาน'].includes(card.dataset.status) ? 'block' : 'none';
+                            card.style.display = ['Waiting', 'In progress'].includes(card.dataset.status) ? '' : 'none';
                             break;
                             
                         case 'cancelled':
-                            card.style.display = card.dataset.status === 'ไม่เสร็จ' ? 'block' : 'none';
+                            card.style.display = card.dataset.status === 'Incomplete' ? '' : 'none';
                             break;
                     }
                 });

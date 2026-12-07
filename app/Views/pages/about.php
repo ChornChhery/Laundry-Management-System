@@ -4,28 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About & Contact - Jamoon Laundry</title>
+    <link rel="icon" href="assets/images/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/about-inline-1.css">
 </head>
-<body>
-    <a href="dashboard.php" class="back-button">
-        <i class="fas fa-arrow-left"></i>
+<body class="page-about">
+    <a href="dashboard.php" class="back-button" aria-label="Back to dashboard">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
     </a>
 
     <div class="container">
         
-        <div class="nav-tabs">
-            <button class="nav-tab active" data-section="about">
-                <i class="fas fa-users"></i> About Us
+        <div class="nav-tabs" role="tablist" aria-label="About and contact">
+            <button class="nav-tab active" data-section="about" type="button">
+                <i class="fas fa-users" aria-hidden="true"></i> About us
             </button>
-            <button class="nav-tab" data-section="contact">
-                <i class="fas fa-envelope"></i> Contact Us
+            <button class="nav-tab" data-section="contact" type="button">
+                <i class="fas fa-envelope" aria-hidden="true"></i> Contact us
             </button>
         </div>
 
         
         <section id="about" class="content-section active">
-            <h1 class="section-title">Meet Our Team</h1>
+            <h1 class="section-title">Meet our team</h1>
             <div class="profile-grid">
                 
                 <div class="profile-card">
@@ -66,7 +66,7 @@
                         
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
-                                <i class="fas fa-tasks"></i> Project Responsibilities
+                                <i class="fas fa-tasks" aria-hidden="true"></i> Project responsibilities
                             </h3>
                             <div class="responsibility-item">
                                 <i class="fas fa-check-circle"></i>
@@ -135,7 +135,7 @@
                         
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
-                                <i class="fas fa-tasks"></i> Project Responsibilities
+                                <i class="fas fa-tasks" aria-hidden="true"></i> Project responsibilities
                             </h3>
                             <div class="responsibility-item">
                                 <i class="fas fa-check-circle"></i>
@@ -169,7 +169,7 @@
 
         
         <section id="contact" class="content-section">
-            <h1 class="section-title">Get In Touch</h1>
+            <h1 class="section-title">Get in touch</h1>
             <div class="profile-grid">
                 
                 <div class="profile-card">
@@ -181,16 +181,16 @@
                         <h2 class="profile-name">Mr. Chhery Chorn</h2>
                         <p class="profile-role">Full Stack Developer</p>
                         <div class="social-links">
-                            <a href="https://www.facebook.com/chorn.chhery" target="_blank" class="social-link facebook">
+                            <a href="https://www.facebook.com/chorn.chhery" target="_blank" rel="noopener" class="social-link facebook" aria-label="Facebook profile">
                                 <i class="fab fa-facebook-f"></i>
                             </a>
-                            <a href="https://www.instagram.com/_jame_isme?igsh=MTlwZjJtNXlnYXhocQ%3D%3D" target="_blank" class="social-link instagram">
+                            <a href="https://www.instagram.com/_jame_isme?igsh=MTlwZjJtNXlnYXhocQ%3D%3D" target="_blank" rel="noopener" class="social-link instagram" aria-label="Instagram profile">
                                 <i class="fab fa-instagram"></i>
                             </a>
-                            <a href="#" target="_blank" class="social-link line">
+                            <span class="social-link line" aria-disabled="true" title="LINE ID not available" aria-label="LINE (not available)">
                                 <i class="fab fa-line"></i>
-                            </a>
-                            <a href="mailto:chherychorn@gmail.com" class="social-link email">
+                        </span>
+                            <a href="mailto:chherychorn@gmail.com" class="social-link email" aria-label="Send email">
                                 <i class="fas fa-envelope"></i>
                             </a>
                         </div>
@@ -198,7 +198,7 @@
                         
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
-                                <i class="fas fa-code"></i> Technical Contributions
+                                <i class="fas fa-code" aria-hidden="true"></i> Technical contributions
                             </h3>
                             <div class="responsibility-item">
                                 <i class="fas fa-check-circle"></i>
@@ -226,16 +226,16 @@
                         <h2 class="profile-name">Mrs. Maimoon Dangdo</h2>
                         <p class="profile-role">UX/UI Designer & Documentation Specialist</p>
                         <div class="social-links">
-                            <a href="https://www.facebook.com/maimoon.dangdo" target="_blank" class="social-link facebook">
+                            <a href="https://www.facebook.com/maimoon.dangdo" target="_blank" rel="noopener" class="social-link facebook" aria-label="Facebook profile">
                                 <i class="fab fa-facebook-f"></i>
                             </a>
-                            <a href="https://www.instagram.com/mmoonnn3?igsh=OTllZGtqNWt4ZDVl" target="_blank" class="social-link instagram">
+                            <a href="https://www.instagram.com/mmoonnn3?igsh=OTllZGtqNWt4ZDVl" target="_blank" rel="noopener" class="social-link instagram" aria-label="Instagram profile">
                                 <i class="fab fa-instagram"></i>
                             </a>
-                            <a href="#" target="_blank" class="social-link line">
+                            <span class="social-link line" aria-disabled="true" title="LINE ID not available" aria-label="LINE (not available)">
                                 <i class="fab fa-line"></i>
-                            </a>
-                            <a href="mailto:maimoon2546@gmail.com" class="social-link email">
+                        </span>
+                            <a href="mailto:maimoon2546@gmail.com" class="social-link email" aria-label="Send email">
                                 <i class="fas fa-envelope"></i>
                             </a>
                         </div>
@@ -243,7 +243,7 @@
                         
                         <div class="responsibilities">
                             <h3 class="responsibilities-title">
-                                <i class="fas fa-palette"></i> Design Contributions
+                                <i class="fas fa-palette" aria-hidden="true"></i> Design contributions
                             </h3>
                             <div class="responsibility-item">
                                 <i class="fas fa-check-circle"></i>

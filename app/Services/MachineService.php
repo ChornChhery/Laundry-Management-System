@@ -96,7 +96,7 @@ class MachineService
         }
         if ($newStatus === null || $newStatus === '') {
             $current = $this->machines->status($machineName);
-            $newStatus = $current === 'ว่าง' ? 'กำลังใช้งาน' : 'ว่าง';
+            $newStatus = $current === 'Available' ? 'In use' : 'Available';
         }
         $this->machines->setStatus($machineName, $newStatus);
         return ['success' => true];

@@ -356,12 +356,12 @@ If you prefer a complete database dump with real sample data:
 6. **Completion** → Automatic status update upon finish
 
 ### Machine Status States
-- `ว่าง` (**Available**) - Ready for booking
-- `รอเริ่มทำงาน` (**Waiting to Start**) - Confirmed booking, awaiting user
-- `กำลังทำงาน` (**In Progress**) - Wash cycle active
-- `ไม่เสร็จ` (**Incomplete**) - Cycle interrupted
-- `เสร็จสิ้น` (**Completed**) - Cycle finished
-- `ไม่ใช้งาน` (**Out of Service**) - Maintenance mode
+- `Available` (**Available**) - Ready for booking
+- `Waiting` (**Waiting to Start**) - Confirmed booking, awaiting user
+- `In progress` (**In Progress**) - Wash cycle active
+- `Incomplete` (**Incomplete**) - Cycle interrupted
+- `Completed` (**Completed**) - Cycle finished
+- `Out of service` (**Out of Service**) - Maintenance mode
 - `Empty` (**Ready**) - Available for next user
 
 ## 🔒 Security Implementation
@@ -455,7 +455,7 @@ If you prefer a complete database dump with real sample data:
 
 **Solutions**:
 1. Verify all database tables exist and have data
-2. Check machine statuses are set to 'ว่าง' (Available)
+2. Check machine statuses are set to 'Available' (Available)
 3. Ensure JavaScript is enabled in browser
 4. Clear browser cookies and session data
 

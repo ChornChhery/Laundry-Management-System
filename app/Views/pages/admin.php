@@ -5,49 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Jamoon Laundry</title>
     <link rel="icon" href="assets/images/logo.png">
-    <link rel="stylesheet" href="assets/css/style3.css">
-    <link rel="stylesheet" href="assets/css/admin_styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body class="page-admin">
     <div class="admin-details">
         <header class="header">
             <div class="logo"><img src="assets/images/logo.png" alt="Jamoon Laundry"></div>
-            <nav class="nav-menu">
+            <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Home</a>
                 <a href="#machines">Machines</a>
                 <a href="#users">Users</a>
                 <a href="#reports">Reports</a>
             </nav>
             <div class="profile-section">
-                <div class="profile-image" onclick="window.location.href='profile.php'">
+                <a class="profile-image" href="profile.php" aria-label="Open profile">
                     <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-                </div>
+                </a>
                 <div class="profile-info">
                     <span class="username"><?php echo e($_SESSION['username']); ?></span>
                     <a href="index.php?logout=true" class="logout-link">Logout</a>
                 </div>
             </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+                <span class="nav-toggle-icon" aria-hidden="true"></span>
+            </button>
         </header>
 
+        <div class="admin-heading">
+            <h1>Operations</h1>
+            <p>Monitor machines, users and usage.</p>
+        </div>
+
         <section id="machines" class="detail-section">
-            <h2>Machine Statistics</h2>
+            <h2>Machine statistics</h2>
             <div class="stats-grid">
                 <?php foreach ($machineStats as $machine): ?>
-                <?php if ($machine['status'] !== 'ไม่ใช้งาน'): ?>
+                <?php if ($machine['status'] !== 'Out of service'): ?>
                 <div class="stat-card">
                     <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
                     <h3><?php echo e($machine['machine_name']); ?></h3>
                     <div class="card-details">
                         <p><span>Capacity</span> <strong><?php echo e($machine['capacity']); ?> kg</strong></p>
-                        <p><span>Price</span> <strong>฿<?php echo e($machine['price_per_use']); ?></strong></p>
-                        <p><span>Washing Time</span> <strong><?php echo e($machine['washing_time']); ?> min</strong></p>
-                        <p><span>Total Bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
-                        <p><span>Revenue</span> <strong>฿<?php echo number_format($machine['total_revenue']); ?></strong></p>
-                        <p><span>Today's Usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
+                        <p><span>Price</span> <strong>THB <?php echo e($machine['price_per_use']); ?></strong></p>
+                        <p><span>Washing time</span> <strong><?php echo e($machine['washing_time']); ?> min</strong></p>
+                        <p><span>Total bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
+                        <p><span>Revenue</span> <strong>THB <?php echo number_format($machine['total_revenue']); ?></strong></p>
+                        <p><span>Today's usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
                     </div>
                     <div class="card-actions">
-                        <button onclick="deleteMachine('<?php echo e($machine['machine_name']); ?>')" class="delete-btn">Delete Machine</button>
+                        <button onclick="deleteMachine('<?php echo e($machine['machine_name']); ?>')" class="delete-btn">Delete machine</button>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -56,7 +62,7 @@
         </section>
 
         <section id="users" class="detail-section">
-            <h2>User Management</h2>
+            <h2>User management</h2>
             <div class="user-filters">
                 <input type="text" id="userSearch" placeholder="Search users...">
                 <select id="sortBy">
@@ -65,16 +71,16 @@
                     <option value="date">Sort by Join Date</option>
                 </select>
             </div>
-            <div class="user-table">
+            <div class="user-table" role="region" aria-label="User management table" tabindex="0">
                 <table>
                     <thead>
                         <tr>
                             <th>Username</th>
-                            <th>Join Date</th>
-                            <th>Total Bookings</th>
-                            <th>Total Spent</th>
-                            <th>Favorite Machine</th>
-                            <th>Last Booking</th>
+                            <th>Join date</th>
+                            <th>Total bookings</th>
+                            <th>Total spent</th>
+                            <th>Favorite machine</th>
+                            <th>Last booking</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -83,7 +89,7 @@
                             <td><?php echo e($userStat['username']); ?></td>
                             <td><?php echo date('Y-m-d', strtotime($userStat['created_at'])); ?></td>
                             <td><?php echo $userStat['total_bookings']; ?></td>
-                            <td>฿<?php echo number_format($userStat['total_spent']); ?></td>
+                            <td>THB <?php echo number_format($userStat['total_spent']); ?></td>
                             <td><?php echo e($userStat['favorite_machine']); ?></td>
                             <td><?php echo $userStat['last_booking_date'] ? date('Y-m-d', strtotime($userStat['last_booking_date'])) : 'Never'; ?></td>
                         </tr>
@@ -92,34 +98,35 @@
                 </table>
             </div>
             <div class="chart-container">
-                <canvas id="userActivityChart"></canvas>
+                <h3>User booking activity</h3>
+                <canvas id="userActivityChart" role="img" aria-label="Bar chart of bookings per user"></canvas>
             </div>
         </section>
 
         <section id="reports" class="detail-section">
-            <h2>Overall Reports</h2>
+            <h2>Overall reports</h2>
             <div class="report-summary">
                 <div class="summary-card">
-                    <h3>Total Users</h3>
+                    <h3>Total users</h3>
                     <p><?php echo $overallStats['total_users']; ?></p>
                 </div>
                 <div class="summary-card">
-                    <h3>Total Revenue</h3>
-                    <p>฿<?php echo number_format($overallStats['total_revenue']); ?></p>
+                    <h3>Total revenue</h3>
+                    <p>THB <?php echo number_format($overallStats['total_revenue']); ?></p>
                 </div>
                 <div class="summary-card">
-                    <h3>Total Bookings</h3>
+                    <h3>Total bookings</h3>
                     <p><?php echo $overallStats['total_bookings']; ?></p>
                 </div>
                 <div class="summary-card">
-                    <h3>Today's Bookings</h3>
+                    <h3>Today's bookings</h3>
                     <p><?php echo $overallStats['today_bookings']; ?></p>
                 </div>
             </div>
             
             <div class="report-filters">
                 <div class="filter-group">
-                    <label for="timeFilter">Time Period:</label>
+                    <label for="timeFilter">Time period</label>
                     <select id="timeFilter">
                         <option value="all">All Time</option>
                         <option value="today">Today</option>
@@ -130,7 +137,7 @@
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label for="userFilter">User:</label>
+                    <label for="userFilter">User</label>
                     <select id="userFilter">
                         <option value="all">All Users</option>
                         <?php foreach ($allUsers as $userName): ?>
@@ -145,25 +152,25 @@
             <div class="detailed-reports">
                 <div class="chart-row">
                     <div class="chart-container">
-                        <h3>Daily Booking Count</h3>
+                        <h3>Daily booking count</h3>
                         <div id="bookingChartLoader" class="chart-loader" style="display:none;">Loading...</div>
-                        <canvas id="bookingChart"></canvas>
+                        <canvas id="bookingChart" role="img" aria-label="Bar chart of daily booking counts"></canvas>
                     </div>
                     <div class="chart-container">
-                        <h3>Daily Revenue (฿)</h3>
+                        <h3>Daily revenue (THB)</h3>
                         <div id="revenueChartLoader" class="chart-loader" style="display:none;">Loading...</div>
-                        <canvas id="dailyRevenueChart"></canvas>
+                        <canvas id="dailyRevenueChart" role="img" aria-label="Line chart of daily revenue"></canvas>
                     </div>
                 </div>
                 
-                <div class="monthly-summary">
-                    <h3>Monthly Summary</h3>
+                <div class="monthly-summary" role="region" aria-label="Monthly summary table" tabindex="0">
+                    <h3>Monthly summary</h3>
                     <table>
                         <thead>
                             <tr>
                                 <th>Month</th>
-                                <th>Total Bookings</th>
-                                <th>Total Revenue</th>
+                                <th>Total bookings</th>
+                                <th>Total revenue</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -180,23 +187,23 @@
                             <tr>
                                 <td><?php echo $month; ?></td>
                                 <td><?php echo $stats['total_uses']; ?></td>
-                                <td>฿<?php echo number_format($stats['revenue']); ?></td>
+                                <td>THB <?php echo number_format($stats['revenue']); ?></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
 
-                <div class="usage-table">
-                    <h3>Detailed Usage Report</h3>
+                <div class="usage-table" role="region" aria-label="Detailed usage table" tabindex="0">
+                    <h3>Detailed usage report</h3>
                     <div class="table-responsive">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th>Machines Used</th>
-                                    <th>Total Bookings</th>
-                                    <th>Total Revenue</th>
+                                    <th>Machines used</th>
+                                    <th>Total bookings</th>
+                                    <th>Total revenue</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -208,7 +215,7 @@
                                         <td><?php echo $stat['date']; ?></td>
                                         <td><?php echo $stat['machines_used']; ?></td>
                                         <td><?php echo $stat['usage_count']; ?></td>
-                                        <td>฿<?php echo number_format($stat['revenue']); ?></td>
+                                        <td>THB <?php echo number_format($stat['revenue']); ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>

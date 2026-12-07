@@ -28,20 +28,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 $stmt = $pdo->prepare("
                     SELECT status FROM washing_machines 
-                    WHERE machine_name = ? AND status = 'ว่าง'
+                    WHERE machine_name = ? AND status = 'Available'
                     FOR UPDATE
                 ");
                 $stmt->execute([$machine_name]);
                 
                 if (!$stmt->fetch()) {
-                    throw new Exception('เครื่องซักผ้าไม่ว่าง กรุณาเลือกเครื่องอื่น');
+                    throw new Exception('เครื่องซักผ้าไม่Available กรุณาเลือกเครื่องอื่น');
                 }
 
                 
                 $stmt = $pdo->prepare("
                     INSERT INTO bookings 
                     (booking_reference, username, machine_name, booking_date, usage_status) 
-                    VALUES (?, ?, ?, NOW(), 'รอเริ่มทำงาน')
+                    VALUES (?, ?, ?, NOW(), 'Waiting')
                 ");
                 $stmt->execute([$booking_reference, $username, $machine_name]);
                 
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 $stmt = $pdo->prepare("
                     UPDATE washing_machines 
-                    SET status = 'รอเริ่มทำงาน' 
+                    SET status = 'Waiting' 
                     WHERE machine_name = ?
                 ");
                 $stmt->execute([$machine_name]);
@@ -100,17 +100,17 @@ if ($machine_name) {
             UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
             UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
             CASE 
-                WHEN b.usage_status = 'กำลังทำงาน' THEN 
+                WHEN b.usage_status = 'In progress' THEN 
                     GREATEST(TIMESTAMPDIFF(SECOND, NOW(), COALESCE(b.end_time, NOW())), 0)
-                WHEN b.usage_status = 'รอเริ่มทำงาน' THEN 
+                WHEN b.usage_status = 'Waiting' THEN 
                     GREATEST(TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
                 ELSE 0
             END AS remaining_seconds
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
         LEFT JOIN bookings b ON w.machine_name = b.machine_name 
-            AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-        WHERE w.machine_name = ? AND w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
+            AND b.usage_status IN ('Waiting', 'In progress')
+        WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
         ORDER BY b.booking_date DESC 
         LIMIT 1
     ");
@@ -129,16 +129,16 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
-            THEN 'ไม่เสร็จ'
-            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
-            THEN 'เสร็จสิ้น'
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            THEN 'Incomplete'
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            THEN 'Completed'
         END,
-        w.status = 'ว่าง'
-    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+        w.status = 'Available'
+    WHERE b.usage_status IN ('Waiting', 'In progress')
     AND (
-        (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-        OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+        (b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+        OR (b.usage_status = 'In progress' AND b.end_time < NOW())
     )"
 );
 $stmt->execute();
@@ -186,12 +186,12 @@ $user = $stmt->fetch();
         <?php if ($machine): ?>
             <?php 
             
-            if ($machine['usage_status'] === 'กำลังทำงาน' && $machine['booking_username'] === $_SESSION['username']) {
+            if ($machine['usage_status'] === 'In progress' && $machine['booking_username'] === $_SESSION['username']) {
                 header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
                 exit();
             }
             
-            if ($machine['usage_status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] === $_SESSION['username']) {
+            if ($machine['usage_status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username']) {
                 header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
                 exit();
             }
@@ -215,14 +215,14 @@ $user = $stmt->fetch();
                     <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
 
-                    <?php if ($machine['status'] === 'ว่าง'): ?>
+                    <?php if ($machine['status'] === 'Available'): ?>
                         <button 
                             onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" 
                             class="confirm-button"
                             type="button">
                             ชำระเงิน
                         </button>
-                    <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
+                    <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
                         <p class="status-text">กรุณาเริ่มการซักผ้าที่หน้าเครื่อง</p>
                         <div id="bookingWindowTimer" class="timer-display">
                             เหลือเวลา: <span id="remainingBookingTime"><?php 
@@ -235,7 +235,7 @@ $user = $stmt->fetch();
                             onclick="window.location.href='machine_status.php?machine=<?php echo $machine['machine_name']; ?>&booking_reference=<?php echo $machine['booking_reference']; ?>'">
                             ไปที่หน้าเครื่อง
                         </button>
-                    <?php elseif ($machine['usage_status'] === 'กำลังทำงาน' && $machine['booking_username'] === $_SESSION['username']): ?>
+                    <?php elseif ($machine['usage_status'] === 'In progress' && $machine['booking_username'] === $_SESSION['username']): ?>
                         <div class="machine-timer">
                             <p class="status-text">กำลังซักผ้า</p>
                             <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
@@ -287,10 +287,10 @@ $user = $stmt->fetch();
                                 }
                             }
                         </script>
-                    <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] !== $_SESSION['username']): ?>
+                    <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] !== $_SESSION['username']): ?>
                         
                         <div class="machine-timer">
-                            <p class="status-text">รอเริ่มทำงาน</p>
+                            <p class="status-text">Waiting</p>
                             <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> นาที</p>
                         </div>
                         <script>
@@ -339,7 +339,7 @@ $user = $stmt->fetch();
                                 }
                             }
                         </script>
-                    <?php elseif ($machine['status'] === 'กำลังทำงาน' && $machine['booking_username'] !== $_SESSION['username']): ?>
+                    <?php elseif ($machine['status'] === 'In progress' && $machine['booking_username'] !== $_SESSION['username']): ?>
                         
                         <div class="machine-timer">
                             <p class="status-text">กำลังซักผ้า</p>
@@ -394,8 +394,8 @@ $user = $stmt->fetch();
                         <div class="machine-timer">
                             <p class="status-text"><?php 
                                 
-                                if ($machine['usage_status'] === 'รอเริ่มทำงาน') {
-                                    echo 'รอเริ่มทำงาน';
+                                if ($machine['usage_status'] === 'Waiting') {
+                                    echo 'Waiting';
                                 } else {
                                     echo $machine['status'];
                                 }
@@ -609,7 +609,7 @@ function checkMachineStatus() {
                 statusTextElement.textContent = data.status;
                 
                 
-                if (data.status === 'ว่าง') {
+                if (data.status === 'Available') {
                     window.location.reload();
                 }
             }

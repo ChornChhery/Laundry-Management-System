@@ -29,9 +29,9 @@ class MachineRepository
                 FROM washing_machines w
                 JOIN machine_types m ON w.serial_number = m.serial_number
                 LEFT JOIN bookings b ON w.machine_name = b.machine_name
-                    AND b.usage_status IN ('กำลังทำงาน', 'รอเริ่มทำงาน')
-                WHERE w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
-                ORDER BY w.status = 'ว่าง' DESC, $order";
+                    AND b.usage_status IN ('In progress', 'Waiting')
+                WHERE w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
+                ORDER BY w.status = 'Available' DESC, $order";
         return $this->db->query($sql)->fetchAll();
     }
 
@@ -61,17 +61,17 @@ class MachineRepository
                 UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
                 UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
                 CASE
-                    WHEN b.usage_status = 'กำลังทำงาน' THEN
+                    WHEN b.usage_status = 'In progress' THEN
                         GREATEST(TIMESTAMPDIFF(SECOND, NOW(), COALESCE(b.end_time, NOW())), 0)
-                    WHEN b.usage_status = 'รอเริ่มทำงาน' THEN
+                    WHEN b.usage_status = 'Waiting' THEN
                         GREATEST(TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
                     ELSE 0
                 END AS remaining_seconds
             FROM washing_machines w
             JOIN machine_types m ON w.serial_number = m.serial_number
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
-                AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-            WHERE w.machine_name = ? AND w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
+                AND b.usage_status IN ('Waiting', 'In progress')
+            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
             ORDER BY b.booking_date DESC
             LIMIT 1"
         );
@@ -99,17 +99,17 @@ class MachineRepository
                 UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
                 UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
                 CASE
-                    WHEN b.usage_status = 'รอเริ่มทำงาน' THEN
+                    WHEN b.usage_status = 'Waiting' THEN
                         GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
-                    WHEN b.usage_status = 'กำลังทำงาน' THEN
+                    WHEN b.usage_status = 'In progress' THEN
                         GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), COALESCE(b.end_time, NOW())), 0)
                     ELSE 0
                 END AS remaining_minutes
             FROM washing_machines w
             JOIN machine_types m ON w.serial_number = m.serial_number
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
-                AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-            WHERE w.machine_name = ? AND w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
+                AND b.usage_status IN ('Waiting', 'In progress')
+            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
             ORDER BY b.booking_date DESC
             LIMIT 1"
         );
@@ -185,7 +185,7 @@ class MachineRepository
 
     public function softDelete(string $machineName): void
     {
-        $stmt = $this->db->prepare("UPDATE washing_machines SET status = 'ไม่ใช้งาน' WHERE machine_name = ?");
+        $stmt = $this->db->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
         $stmt->execute([$machineName]);
     }
 
@@ -205,7 +205,7 @@ class MachineRepository
             $stmt->execute([$serial, $capacity, $price, $washingTime]);
 
             $stmt = $this->db->prepare(
-                "INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'ว่าง')"
+                "INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'Available')"
             );
             $stmt->execute([$machineName, $serial, $imagePath]);
 

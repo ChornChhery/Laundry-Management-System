@@ -42,16 +42,16 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
-            THEN 'ไม่เสร็จ'
-            WHEN b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW() 
-            THEN 'เสร็จสิ้น'
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            THEN 'Incomplete'
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            THEN 'Completed'
         END,
-        w.status = 'ว่าง'
-    WHERE b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+        w.status = 'Available'
+    WHERE b.usage_status IN ('Waiting', 'In progress')
     AND (
-        (b.usage_status = 'รอเริ่มทำงาน' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
-        OR (b.usage_status = 'กำลังทำงาน' AND b.end_time < NOW())
+        (b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30)
+        OR (b.usage_status = 'In progress' AND b.end_time < NOW())
     )"
 );
 $stmt->execute();
@@ -167,15 +167,15 @@ $stmt->execute();
                             break;
                             
                         case 'completed':
-                            card.style.display = card.dataset.status === 'เสร็จสิ้น' ? 'block' : 'none';
+                            card.style.display = card.dataset.status === 'Completed' ? 'block' : 'none';
                             break;
                             
                         case 'pending':
-                            card.style.display = ['รอเริ่มทำงาน', 'กำลังทำงาน'].includes(card.dataset.status) ? 'block' : 'none';
+                            card.style.display = ['Waiting', 'In progress'].includes(card.dataset.status) ? 'block' : 'none';
                             break;
                             
                         case 'cancelled':
-                            card.style.display = card.dataset.status === 'ไม่เสร็จ' ? 'block' : 'none';
+                            card.style.display = card.dataset.status === 'Incomplete' ? 'block' : 'none';
                             break;
                     }
                 });

@@ -33,17 +33,17 @@ if ($machine_name) {
             UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
             UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
             CASE 
-                WHEN b.usage_status = 'รอเริ่มทำงาน' THEN 
+                WHEN b.usage_status = 'Waiting' THEN 
                     GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
-                WHEN b.usage_status = 'กำลังทำงาน' THEN 
+                WHEN b.usage_status = 'In progress' THEN 
                     GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), COALESCE(b.end_time, NOW())), 0)
                 ELSE 0
             END AS remaining_minutes
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
         LEFT JOIN bookings b ON w.machine_name = b.machine_name 
-            AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
-        WHERE w.machine_name = ? AND w.status NOT IN ('ไม่ใช้งาน', '') AND w.status IS NOT NULL
+            AND b.usage_status IN ('Waiting', 'In progress')
+        WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
         ORDER BY b.booking_date DESC 
         LIMIT 1
     ");
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $booking = $stmt->fetch();
 
                 if ($booking && 
-                    $booking['usage_status'] === 'รอเริ่มทำงาน' && 
+                    $booking['usage_status'] === 'Waiting' && 
                     $booking['username'] === $username &&
                     (strtotime($booking['booking_date']) + (30 * 60)) >= time()) {
                     
@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         UPDATE bookings 
                         SET start_time = NOW(),
                             end_time = DATE_ADD(NOW(), INTERVAL ? MINUTE),
-                            usage_status = 'กำลังทำงาน'
+                            usage_status = 'In progress'
                         WHERE booking_reference = ? 
                         AND username = ?
                     ");
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($result) {
                         $stmt = $pdo->prepare(
                             "UPDATE washing_machines 
-                            SET status = 'กำลังทำงาน'
+                            SET status = 'In progress'
                             WHERE machine_name = ?"
                         );
                         $stmt->execute([$_POST['machine_name']]);
@@ -117,12 +117,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     UPDATE bookings b
                     JOIN washing_machines w ON b.machine_name = w.machine_name
                     SET b.usage_status = CASE 
-                            WHEN b.start_time IS NULL THEN 'ไม่เสร็จ'
-                            ELSE 'เสร็จสิ้น'
+                            WHEN b.start_time IS NULL THEN 'Incomplete'
+                            ELSE 'Completed'
                         END,
-                        w.status = 'ว่าง'
+                        w.status = 'Available'
                     WHERE b.booking_reference = ?
-                    AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+                    AND b.usage_status IN ('Waiting', 'In progress')
                 ");
                 $stmt->execute([$_POST['booking_reference']]);
                 
@@ -145,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)) AS booking_remaining
                     FROM washing_machines w
                     LEFT JOIN bookings b ON w.machine_name = b.machine_name 
-                        AND b.usage_status IN ('รอเริ่มทำงาน', 'กำลังทำงาน')
+                        AND b.usage_status IN ('Waiting', 'In progress')
                     WHERE w.machine_name = ?
                 ");
                 $stmt->execute([$_POST['machine_name']]);
@@ -153,7 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 if ($result === false) {
                     $result = [
-                        'status' => 'ว่าง',
+                        'status' => 'Available',
                         'booking_reference' => null,
                         'booking_username' => null,
                         'start_time' => null,
@@ -172,19 +172,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'update_machine_status':
                 $stmt = $pdo->prepare(
                     "UPDATE bookings 
-                    SET usage_status = 'เสร็จสิ้น'
+                    SET usage_status = 'Completed'
                     WHERE end_time <= NOW() 
-                    AND usage_status = 'กำลังทำงาน'
+                    AND usage_status = 'In progress'
                 ");
                 $stmt->execute();
 
                 $stmt = $pdo->prepare(
                     "UPDATE washing_machines 
-                    SET status = 'ว่าง'
+                    SET status = 'Available'
                     WHERE machine_name IN (
                         SELECT DISTINCT machine_name 
                         FROM bookings 
-                        WHERE usage_status = 'เสร็จสิ้น'
+                        WHERE usage_status = 'Completed'
                         AND end_time <= NOW()
                     )
                 ");
@@ -210,9 +210,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
-    SET b.usage_status = 'ไม่เสร็จ',
-        w.status = 'ว่าง'
-    WHERE b.usage_status = 'รอเริ่มทำงาน'
+    SET b.usage_status = 'Incomplete',
+        w.status = 'Available'
+    WHERE b.usage_status = 'Waiting'
     AND b.start_time IS NULL 
     AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30"
 );
@@ -222,9 +222,9 @@ $stmt->execute();
 $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
-    SET b.usage_status = 'เสร็จสิ้น',
-        w.status = 'ว่าง'
-    WHERE b.usage_status = 'กำลังทำงาน'
+    SET b.usage_status = 'Completed',
+        w.status = 'Available'
+    WHERE b.usage_status = 'In progress'
     AND b.end_time <= NOW()"
 );
 $stmt->execute();
@@ -276,7 +276,7 @@ $stmt->execute();
                     <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
                     
-                    <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'รอเริ่มทำงาน' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
+                    <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'Waiting' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
                         <div id="bookingWindowTimer" class="timer-display">
                             เหลือเวลา: <span id="remainingBookingTime"><?php 
                                 $minutes = floor($machine['remaining_minutes']);
@@ -288,7 +288,7 @@ $stmt->execute();
                                 onclick="startWashingTimer('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>')">
                             เริ่มซักผ้า
                         </button>
-                    <?php elseif ($machine['usage_status'] === 'กำลังทำงาน'): ?>
+                    <?php elseif ($machine['usage_status'] === 'In progress'): ?>
                         <div class="machine-timer">
                             <p class="status-text">กำลังซักผ้า</p>
                             <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
@@ -296,9 +296,9 @@ $stmt->execute();
                                 echo sprintf('%2d', $minutes);
                             ?> </span></p>
                         </div>
-                    <?php elseif ($machine['status'] === 'ว่าง' && $machine['usage_status'] !== 'กำลังทำงาน'): ?>
+                    <?php elseif ($machine['status'] === 'Available' && $machine['usage_status'] !== 'In progress'): ?>
                         <div class="machine-timer">
-                            <p class="status-text">ว่าง</p>
+                            <p class="status-text">Available</p>
                             <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">จองเครื่องใหม่</button>
                         </div>
                     <?php else: ?>
@@ -327,7 +327,7 @@ const BOOKING_WINDOW = 30 * 60;
 const RESET_WINDOW = 2 * 60; 
 
 
-if (document.querySelector('.status-text')?.textContent === 'ว่าง') {
+if (document.querySelector('.status-text')?.textContent === 'Available') {
     
     setTimeout(() => {
         window.location.href = 'booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';
@@ -517,7 +517,7 @@ function checkMachineStatus() {
             
             if (statusTextElement.textContent !== data.status) {
                 
-                if (data.status === 'ว่าง') {
+                if (data.status === 'Available') {
                     window.location.href = 'booking.php?machine=<?php echo $machine['machine_name']; ?>';
                 } else {
                     

@@ -52,7 +52,7 @@ class BookingController
 
         if (
             $machine
-            && in_array($machine['usage_status'], ['กำลังทำงาน', 'รอเริ่มทำงาน'], true)
+            && in_array($machine['usage_status'], ['In progress', 'Waiting'], true)
             && $machine['booking_username'] === Auth::username()
         ) {
             Response::redirect(

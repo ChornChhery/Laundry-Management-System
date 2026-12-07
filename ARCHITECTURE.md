@@ -150,7 +150,7 @@ erDiagram
 | `users` | Accounts and profiles | `username` and `email` unique; `role` is `user`/`admin`. Admin row may still hold a legacy plaintext password (login has a hardcoded admin check). |
 | `machine_types` | Machine model/spec catalogue | PK is `serial_number`; stores capacity, price per use, wash minutes. |
 | `washing_machines` | Physical machines | `serial_number` FK → `machine_types`; `status` drives the UI and booking rules. |
-| `bookings` | Booking transactions | `username` FK → `users.username`, `machine_name` FK → `washing_machines.machine_name`, both `ON DELETE CASCADE`. The "active" booking is the one whose `usage_status` is `รอเริ่มทำงาน` or `กำลังทำงาน`. |
+| `bookings` | Booking transactions | `username` FK → `users.username`, `machine_name` FK → `washing_machines.machine_name`, both `ON DELETE CASCADE`. The "active" booking is the one whose `usage_status` is `Waiting` or `In progress`. |
 
 ---
 
@@ -175,10 +175,10 @@ sequenceDiagram
 
     U->>B: POST action=create_booking
     B->>DB: BEGIN
-    B->>DB: SELECT ... FOR UPDATE (status='ว่าง')
+    B->>DB: SELECT ... FOR UPDATE (status='Available')
     alt machine available
-        B->>DB: INSERT booking (usage_status='รอเริ่มทำงาน')
-        B->>DB: UPDATE machine status='รอเริ่มทำงาน'
+        B->>DB: INSERT booking (usage_status='Waiting')
+        B->>DB: UPDATE machine status='Waiting'
         B->>DB: COMMIT
         B-->>U: JSON success + booking_reference
     else machine busy
@@ -189,8 +189,8 @@ sequenceDiagram
     Note over U,DB: User has 30 minutes to start the wash.
     U->>M: POST action=start_washing (booking_reference)
     M->>DB: Validate ownership + 30-min window (FOR UPDATE)
-    M->>DB: UPDATE booking start/end + usage_status='กำลังทำงาน'
-    M->>DB: UPDATE machine status='กำลังทำงาน'
+    M->>DB: UPDATE booking start/end + usage_status='In progress'
+    M->>DB: UPDATE machine status='In progress'
     M-->>U: JSON success
 
     loop Poll every 15–30 s
@@ -199,7 +199,7 @@ sequenceDiagram
         M-->>U: JSON status + timers
     end
 
-    Note over DB: If 30 min pass without start → booking 'ไม่เสร็จ', machine 'ว่าง'.<br/>If end_time passes → booking 'เสร็จสิ้น', machine 'ว่าง'.
+    Note over DB: If 30 min pass without start → booking 'Incomplete', machine 'Available'.<br/>If end_time passes → booking 'Completed', machine 'Available'.
 ```
 
 ### Where business rules live today
@@ -220,19 +220,19 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    state "ว่าง (Available)" as Available
-    state "รอเริ่มทำงาน (Waiting)" as Waiting
-    state "กำลังทำงาน (Working)" as Working
-    state "เสร็จสิ้น (Finished)" as Finished
-    state "ไม่เสร็จ (Incomplete)" as Incomplete
-    state "ไม่ใช้งาน (Out of service)" as Out
-    state "กำลังใช้งาน (manual in-use)" as Manual
+    state "Available (Available)" as Available
+    state "Waiting (Waiting)" as Waiting
+    state "In progress (Working)" as Working
+    state "Completed (Finished)" as Finished
+    state "Incomplete (Incomplete)" as Incomplete
+    state "Out of service (Out of service)" as Out
+    state "In use (manual in-use)" as Manual
 
     [*] --> Available
     Available --> Waiting : create_booking
     Waiting --> Working : start_washing (within 30 min)
-    Waiting --> Available : 30-min timeout (booking 'ไม่เสร็จ')
-    Working --> Available : end_time reached (booking 'เสร็จสิ้น')
+    Waiting --> Available : 30-min timeout (booking 'Incomplete')
+    Working --> Available : end_time reached (booking 'Completed')
     Available --> Out : admin soft delete
     Out --> Available : admin restore / toggle
     Available --> Manual : admin toggle_status
@@ -243,10 +243,10 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    state "รอเริ่มทำงาน (Waiting)" as Waiting
-    state "กำลังทำงาน (Working)" as Working
-    state "เสร็จสิ้น (Finished)" as Finished
-    state "ไม่เสร็จ (Incomplete)" as Incomplete
+    state "Waiting (Waiting)" as Waiting
+    state "In progress (Working)" as Working
+    state "Completed (Finished)" as Finished
+    state "Incomplete (Incomplete)" as Incomplete
 
     [*] --> Waiting : create_booking
     Waiting --> Working : start_washing
@@ -255,7 +255,7 @@ stateDiagram-v2
     Working --> Incomplete : cancelled / invalid start
 ```
 
-> Note: `washing_machines.status` also contains `Empty` and `กำลังใช้งาน` in the enum used by the current code/admin UI.
+> Note: `washing_machines.status` also contains `Empty` and `In use` in the enum used by the current code/admin UI.
 
 ---
 
@@ -473,9 +473,9 @@ laundry-management-system/
 
 | Term | Meaning |
 |---|---|
-| Available (`ว่าง`) | Machine can be booked. |
-| Waiting (`รอเริ่มทำงาน`) | Booked; user has 30 minutes to start. |
-| Working (`กำลังทำงาน`) | Wash in progress until `end_time`. |
-| Finished (`เสร็จสิ้น`) | Wash completed normally. |
-| Incomplete (`ไม่เสร็จ`) | Booking expired without starting, or cancelled. |
-| Out of service (`ไม่ใช้งาน`) | Soft-deleted/hidden machine. |
+| Available (`Available`) | Machine can be booked. |
+| Waiting (`Waiting`) | Booked; user has 30 minutes to start. |
+| Working (`In progress`) | Wash in progress until `end_time`. |
+| Finished (`Completed`) | Wash completed normally. |
+| Incomplete (`Incomplete`) | Booking expired without starting, or cancelled. |
+| Out of service (`Out of service`) | Soft-deleted/hidden machine. |

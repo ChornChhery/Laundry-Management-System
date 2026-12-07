@@ -5,30 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Booking - Jamoon Laundry</title>
     <link rel="icon" href="assets/images/logo.png">
-    <link rel="stylesheet" href="assets/css/style4.css">
 </head>
-<body>
+<body class="page-booking">
     <div id="overlay" class="overlay" style="display: none;"></div>
 
     <header class="header">
         <div class="logo">
             <img src="assets/images/logo.png" alt="Jamoon Laundry">
         </div>
-        <nav class="nav-menu">
+        <nav class="nav-menu" id="primary-nav" aria-label="Primary">
             <a href="dashboard.php">Home</a>
-            <a href="about.php">About Us</a>
-            <a href="about.php">Contact Us</a>
+            <a href="about.php">About us</a>
+            <a href="about.php#contact">Contact us</a>
             <a href="history.php">History</a>
         </nav>
         <div class="profile-section">
-            <div class="profile-image" onclick="window.location.href='profile.php'">
+            <a class="profile-image" href="profile.php" aria-label="Open profile">
                 <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-            </div>
+            </a>
             <div class="profile-info">
                 <span class="username"><?php echo e($_SESSION['username']); ?></span>
                 <a href="index.php?logout=true" class="logout-link">Logout</a>
             </div>
         </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+            <span class="nav-toggle-icon" aria-hidden="true"></span>
+        </button>
     </header>
     
     <div class="booking-container">
@@ -47,35 +49,35 @@
                     <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
                 </div>
                 <div class="machine-info">
-                    <h2><?php echo e($machine['machine_name']); ?></h2>
+                    <h1><?php echo e($machine['machine_name']); ?></h1>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                    <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
 
-                    <?php if ($machine['status'] === 'ว่าง'): ?>
+                    <?php if ($machine['status'] === 'Available'): ?>
                         <button 
                             onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" 
                             class="confirm-button"
                             type="button">
-                            ชำระเงิน
+                            Pay now
                         </button>
-                    <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
-                        <p class="status-text">กรุณาเริ่มการซักผ้าที่หน้าเครื่อง</p>
+                    <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
+                        <p class="status-text">Please start the wash at the machine.</p>
                         <div id="bookingWindowTimer" class="timer-display">
-                            เหลือเวลา: <span id="remainingBookingTime"><?php 
+                            Time left: <span id="remainingBookingTime"><?php 
                                 $minutes = floor($machine['remaining_seconds'] / 60);
                                 echo sprintf('%02d', $minutes);
-                            ?> </span> นาที
+                            ?> </span> minutes
                         </div>
                         <button 
                             class="confirm-button"
                             onclick="window.location.href='machine_status.php?machine=<?php echo $machine['machine_name']; ?>&booking_reference=<?php echo $machine['booking_reference']; ?>'">
-                            ไปที่หน้าเครื่อง
+                            Go to machine
                         </button>
-                    <?php elseif ($machine['usage_status'] === 'กำลังทำงาน' && $machine['booking_username'] === $_SESSION['username']): ?>
+                    <?php elseif ($machine['usage_status'] === 'In progress' && $machine['booking_username'] === $_SESSION['username']): ?>
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
                             
@@ -84,7 +86,7 @@
                             
                             
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
                             
                             
@@ -124,11 +126,11 @@
                                 }
                             }
                         </script>
-                    <?php elseif ($machine['status'] === 'รอเริ่มทำงาน' && $machine['booking_username'] !== $_SESSION['username']): ?>
+                    <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] !== $_SESSION['username']): ?>
                         
                         <div class="machine-timer">
-                            <p class="status-text">รอเริ่มทำงาน</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> นาที</p>
+                            <p class="status-text">Waiting</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> minutes</p>
                         </div>
                         <script>
                             
@@ -137,7 +139,7 @@
                             
                             
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
                             
                             
@@ -176,11 +178,11 @@
                                 }
                             }
                         </script>
-                    <?php elseif ($machine['status'] === 'กำลังทำงาน' && $machine['booking_username'] !== $_SESSION['username']): ?>
+                    <?php elseif ($machine['status'] === 'In progress' && $machine['booking_username'] !== $_SESSION['username']): ?>
                         
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
                             
@@ -189,7 +191,7 @@
                             
                             
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
                             
                             
@@ -231,30 +233,30 @@
                         <div class="machine-timer">
                             <p class="status-text"><?php 
                                 
-                                if ($machine['usage_status'] === 'รอเริ่มทำงาน') {
-                                    echo 'รอเริ่มทำงาน';
+                                if ($machine['usage_status'] === 'Waiting') {
+                                    echo 'Waiting';
                                 } else {
                                     echo $machine['status'];
                                 }
                             ?></p>
                         </div>
+                    <?php endif; ?>
                 </div>
             </div>
-            <?php endif; ?>
 
             <div id="paymentSlip" class="payment-slip" style="display: none;">
-                <img src="assets/images/logo.png" alt="Jamoon Laundry Logo" style="width: 200px; margin-bottom: 20px;">
-                <h2>รายละเอียดการชำระเงิน</h2>
+                <img src="assets/images/logo.png" alt="Jamoon Laundry Logo" class="payment-logo">
+                <h2>Payment details</h2>
                 <div id="bookingDetails"></div>
                 <div class="action-buttons">
-                    <button class="action-button cancel-button" onclick="hidePaymentSlip()">ยกเลิก</button>
-                    <button class="action-button confirm-button" onclick="processPayment()">ยืนยันชำระเงิน</button>
+                    <button class="action-button cancel-button" onclick="hidePaymentSlip()">Cancel</button>
+                    <button class="action-button confirm-button" onclick="processPayment()">Confirm payment</button>
                 </div>
             </div>
         <?php else: ?>
             <div class="error-message">
-                <p>ไม่พบข้อมูลเครื่องซักผ้า</p>
-                <button onclick="location.href='dashboard.php'" class="return-button">กลับหน้าหลัก</button>
+                <p>Washing machine not found</p>
+                <button onclick="location.href='dashboard.php'" class="return-button">Back to home</button>
             </div>
         <?php endif; ?>
     </div>
@@ -281,17 +283,17 @@ function confirmBooking(machineName) {
     const paymentSlip = document.getElementById('paymentSlip');
     paymentSlip.innerHTML = `
         <div class="payment-header">
-            <h2>รายละเอียดการชำระเงิน</h2>
+            <h2>Payment details</h2>
         </div>
         <div class="payment-details">
-            <p>เครื่องซักผ้า: ${machineName}</p>
-            <p>น้ำหนัก: <?php echo $machine['capacity']; ?> kg</p>
-            <p>ราคา: <?php echo $machine['price_per_use']; ?> บาท</p>
-            <p>เวลาในการซักผ้า: <?php echo $machine['washing_time']; ?> นาที</p>
+            <p>Machine: ${machineName}</p>
+            <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
+            <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
+            <p>Washing time: <?php echo $machine['washing_time']; ?> minutes</p>
         </div>
         <div class="action-buttons">
-            <button class="cancel-button" onclick="hidePaymentSlip()">ยกเลิก</button>
-            <button class="confirm-button" onclick="showConfirmDialog('${machineName}')">ยืนยันชำระเงิน</button>
+            <button class="cancel-button" onclick="hidePaymentSlip()">Cancel</button>
+            <button class="confirm-button" onclick="showConfirmDialog('${machineName}')">Confirm payment</button>
         </div>
     `;
     paymentSlip.style.display = 'block';
@@ -304,10 +306,10 @@ function showConfirmDialog(machineName) {
     confirmDialog.innerHTML = `
         <div class="confirm-content">
             <img src="assets/images/logo.png" alt="Jamoon Laundry Logo">
-            <p>คุณต้องการยืนยันการชำระเงินหรือไม่?</p>
+            <p>Do you want to confirm payment?</p>
             <div class="confirm-buttons">
-                <button class="cancel-button" onclick="closeConfirmDialog()">ออก</button>
-                <button class="confirm-button" onclick="processPayment('${machineName}')">ยืนยันชำระเงิน</button>
+                <button class="cancel-button" onclick="closeConfirmDialog()">Exit</button>
+                <button class="confirm-button" onclick="processPayment('${machineName}')">Confirm payment</button>
             </div>
         </div>
     `;
@@ -359,16 +361,16 @@ function processPayment(machineName) {
             successMessage.className = 'payment-slip fade-in';
             successMessage.innerHTML = `
                 <div class="success-content">
-                    <h2>ชำระเงินเรียบร้อย</h2>
-                    <p>หมายเลขการจอง: ${bookingReference}</p>
+                    <h2>Payment successful</h2>
+                    <p>Booking reference: ${bookingReference}</p>
                     <p>Username: <?php echo e($_SESSION['username']); ?></p>
-                    <p>เครื่องซักผ้า: ${machineName}</p>
-                    <p>ราคา: <?php echo $machine['price_per_use']; ?> บาท</p>
-                    <p>วันเวลาที่ชำระ: ${new Date().toLocaleString('th-TH')}</p>
+                    <p>Machine: ${machineName}</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
+                    <p>Payment time: ${new Date().toLocaleString('th-TH')}</p>
                     <div id="bookingWindowTimer" class="timer-display"></div>
                     <div class="action-buttons">
-                        <button class="cancel-button" onclick="exitToBooking()">ออก</button>
-                        <button class="confirm-button" onclick="saveAndRedirect()">บันทึก</button>
+                        <button class="cancel-button" onclick="exitToBooking()">Exit</button>
+                        <button class="confirm-button" onclick="saveAndRedirect()">Save</button>
                     </div>
                 </div>
             `;
@@ -382,7 +384,7 @@ function processPayment(machineName) {
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('เกิดข้อผิดพลาด: ' + error.message);
+        alert('An error occurred: ' + error.message);
         document.getElementById('overlay').style.display = 'none';
     });
 }
@@ -406,12 +408,12 @@ function startBookingWindowTimer(startTime) {
         const seconds = timeLeft % 60;
         
         if (timeLeft > 0) {
-            const newText = `เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `เหลือเวลา: 00 : 00 นาที`;
+            const newText = `Time left: 00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
@@ -446,7 +448,7 @@ function checkMachineStatus() {
                 statusTextElement.textContent = data.status;
                 
                 
-                if (data.status === 'ว่าง') {
+                if (data.status === 'Available') {
                     window.location.reload();
                 }
             }
@@ -468,12 +470,12 @@ function startWashingCountdown() {
         const seconds = timeLeft % 60;
         
         if (timeLeft > 0) {
-            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `00 : 00 นาที`;
+            const newText = `00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
