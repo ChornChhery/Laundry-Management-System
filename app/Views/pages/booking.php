@@ -32,10 +32,10 @@
             <span class="nav-toggle-icon" aria-hidden="true"></span>
         </button>
     </header>
-    
+
     <div class="booking-container">
         <?php if ($machine): ?>
-            <?php 
+            <?php
             $remaining_time_display = '00 : 00';
             if (isset($machine['remaining_seconds']) && $machine['remaining_seconds'] > 0) {
                 $total_seconds = (int)$machine['remaining_seconds'];
@@ -55,8 +55,8 @@
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
 
                     <?php if ($machine['status'] === 'Available'): ?>
-                        <button 
-                            onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" 
+                        <button
+                            onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')"
                             class="confirm-button"
                             type="button">
                             Pay now
@@ -64,12 +64,12 @@
                     <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
                         <p class="status-text">Please start the wash at the machine.</p>
                         <div id="bookingWindowTimer" class="timer-display">
-                            Time left: <span id="remainingBookingTime"><?php 
+                            Time left: <span id="remainingBookingTime"><?php
                                 $minutes = floor($machine['remaining_seconds'] / 60);
                                 echo sprintf('%02d', $minutes);
                             ?> </span> minutes
                         </div>
-                        <button 
+                        <button
                             class="confirm-button"
                             onclick="window.location.href='machine_status.php?machine=<?php echo $machine['machine_name']; ?>&booking_reference=<?php echo $machine['booking_reference']; ?>'">
                             Go to machine
@@ -80,46 +80,46 @@
                             <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
-                            
+
                             const initialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const machineEndTime = '<?php echo $machine['end_time']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
                                 return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const timerDisplay = document.getElementById('remainingTime');
                             if (timerDisplay) {
                                 timerDisplay.textContent = initialRemainingTime;
                             }
-                            
-                            
+
+
                             if (machineEndTime) {
                                 const endTimeObj = new Date(machineEndTime + ' UTC');
-                                
+
                                 const timeParts = initialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const timerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (timerDisplay.textContent !== newText) {
                                                 timerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(timerInterval);
                                             timerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -127,51 +127,51 @@
                             }
                         </script>
                     <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] !== $_SESSION['username']): ?>
-                        
+
                         <div class="machine-timer">
                             <p class="status-text">Waiting</p>
                             <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> minutes</p>
                         </div>
                         <script>
-                            
+
                             const otherUserInitialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const waitingMachineStartTime = '<?php echo $machine['booking_date']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
                                 return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const waitingTimerDisplay = document.getElementById('remainingTime');
                             if (waitingTimerDisplay) {
                                 waitingTimerDisplay.textContent = otherUserInitialRemainingTime;
                             }
-                            
-                            
+
+
                             if (waitingMachineStartTime) {
-                                
+
                                 const timeParts = otherUserInitialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const waitingTimerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (waitingTimerDisplay.textContent !== newText) {
                                                 waitingTimerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(waitingTimerInterval);
                                             waitingTimerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -179,50 +179,50 @@
                             }
                         </script>
                     <?php elseif ($machine['status'] === 'In progress' && $machine['booking_username'] !== $_SESSION['username']): ?>
-                        
+
                         <div class="machine-timer">
                             <p class="status-text">Washing in progress</p>
                             <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
-                            
+
                             const otherUserInitialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const otherUserMachineEndTime = '<?php echo $machine['end_time']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
                                 return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const timerDisplay = document.getElementById('remainingTime');
                             if (timerDisplay) {
                                 timerDisplay.textContent = otherUserInitialRemainingTime;
                             }
-                            
-                            
+
+
                             if (otherUserMachineEndTime) {
                                 const timeParts = otherUserInitialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const timerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (timerDisplay.textContent !== newText) {
                                                 timerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(timerInterval);
                                             timerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -231,8 +231,8 @@
                         </script>
                     <?php else: ?>
                         <div class="machine-timer">
-                            <p class="status-text"><?php 
-                                
+                            <p class="status-text"><?php
+
                                 if ($machine['usage_status'] === 'Waiting') {
                                     echo 'Waiting';
                                 } else {
@@ -262,7 +262,7 @@
     </div>
 
 <script>
-const BOOKING_WINDOW = 30 * 60; 
+const BOOKING_WINDOW = 30 * 60;
 let currentMachineName = null;
 let currentBookingReference = null;
 let bookingStartTime = null;
@@ -271,15 +271,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('remainingBookingTime')) {
         startBookingWindowTimer(<?php echo $machine['booking_timestamp'] ?? '0'; ?>);
     }
-    
-    
-    
-    setInterval(checkMachineStatus, 30000); 
+
+
+
+    setInterval(checkMachineStatus, 30000);
 });
 
 function confirmBooking(machineName) {
     document.getElementById('overlay').style.display = 'block';
-    
+
     const paymentSlip = document.getElementById('paymentSlip');
     paymentSlip.innerHTML = `
         <div class="payment-header">
@@ -335,7 +335,7 @@ function processPayment(machineName) {
     currentMachineName = machineName;
     const bookingReference = 'BOOK_' + Date.now();
     currentBookingReference = bookingReference;
-    
+
     const formData = new FormData();
     formData.append('action', 'create_booking');
     formData.append('machine_name', machineName);
@@ -356,7 +356,7 @@ function processPayment(machineName) {
     })
     .then(result => {
         if (result.success) {
-            bookingStartTime = result.booking_date; 
+            bookingStartTime = result.booking_date;
             const successMessage = document.createElement('div');
             successMessage.className = 'payment-slip fade-in';
             successMessage.innerHTML = `
@@ -366,7 +366,7 @@ function processPayment(machineName) {
                     <p>Username: <?php echo e($_SESSION['username']); ?></p>
                     <p>Machine: ${machineName}</p>
                     <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
-                    <p>Payment time: ${new Date().toLocaleString('th-TH')}</p>
+                    <p>Payment time: ${new Date().toLocaleString('en-US')}</p>
                     <div id="bookingWindowTimer" class="timer-display"></div>
                     <div class="action-buttons">
                         <button class="cancel-button" onclick="exitToBooking()">Exit</button>
@@ -377,7 +377,7 @@ function processPayment(machineName) {
             document.body.appendChild(successMessage);
             document.getElementById('paymentSlip').style.display = 'none';
             document.getElementById('overlay').style.display = 'none';
-            startBookingWindowTimer(bookingStartTime); 
+            startBookingWindowTimer(bookingStartTime);
         } else {
             throw new Error(result.error || 'Booking failed');
         }
@@ -406,7 +406,7 @@ function startBookingWindowTimer(startTime) {
         const timeLeft = Math.max(endTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
             const newText = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
@@ -439,15 +439,15 @@ function checkMachineStatus() {
     })
     .then(response => response.json())
     .then(data => {
-        
+
         const statusTextElement = document.querySelector('.status-text');
-        
+
         if (statusTextElement && data.status) {
-            
+
             if (statusTextElement.textContent !== data.status) {
                 statusTextElement.textContent = data.status;
-                
-                
+
+
                 if (data.status === 'Available') {
                     window.location.reload();
                 }
@@ -468,7 +468,7 @@ function startWashingCountdown() {
         const timeLeft = Math.max(endTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
             const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
@@ -480,7 +480,7 @@ function startWashingCountdown() {
                 timerDisplay.textContent = newText;
             }
             clearInterval(washingInterval);
-            
+
             location.reload();
         }
     }, 1000);

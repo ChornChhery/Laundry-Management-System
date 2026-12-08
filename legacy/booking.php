@@ -15,41 +15,41 @@ function logError($message, $context = []) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
-    
+
     try {
         $pdo->beginTransaction();
-        
+
         switch ($_POST['action']) {
             case 'create_booking':
                 $booking_reference = uniqid('BOOK_');
                 $username = $_SESSION['username'];
                 $machine_name = $_POST['machine_name'];
-                
-                
+
+
                 $stmt = $pdo->prepare("
-                    SELECT status FROM washing_machines 
+                    SELECT status FROM washing_machines
                     WHERE machine_name = ? AND status = 'Available'
                     FOR UPDATE
                 ");
                 $stmt->execute([$machine_name]);
-                
+
                 if (!$stmt->fetch()) {
-                    throw new Exception('เครื่องซักผ้าไม่Available กรุณาเลือกเครื่องอื่น');
+                    throw new Exception('Washing machine is not available. Please choose another machine.');
                 }
 
-                
+
                 $stmt = $pdo->prepare("
-                    INSERT INTO bookings 
-                    (booking_reference, username, machine_name, booking_date, usage_status) 
+                    INSERT INTO bookings
+                    (booking_reference, username, machine_name, booking_date, usage_status)
                     VALUES (?, ?, ?, NOW(), 'Waiting')
                 ");
                 $stmt->execute([$booking_reference, $username, $machine_name]);
-                
 
-                
+
+
                 $stmt = $pdo->prepare("
-                    UPDATE washing_machines 
-                    SET status = 'Waiting' 
+                    UPDATE washing_machines
+                    SET status = 'Waiting'
                     WHERE machine_name = ?
                 ");
                 $stmt->execute([$machine_name]);
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'success' => true,
                     'booking_reference' => $booking_reference,
                     'machine_name' => $machine_name,
-                    'booking_date' => time() 
+                    'booking_date' => time()
                 ]);
                 break;
         }
@@ -84,7 +84,7 @@ $machine_name = $_GET['machine'] ?? null;
 
 if ($machine_name) {
     $stmt = $pdo->prepare(
-        "SELECT 
+        "SELECT
             w.machine_name,
             w.status,
             w.machine_images,
@@ -99,25 +99,25 @@ if ($machine_name) {
             b.booking_date,
             UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
             UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
-            CASE 
-                WHEN b.usage_status = 'In progress' THEN 
+            CASE
+                WHEN b.usage_status = 'In progress' THEN
                     GREATEST(TIMESTAMPDIFF(SECOND, NOW(), COALESCE(b.end_time, NOW())), 0)
-                WHEN b.usage_status = 'Waiting' THEN 
+                WHEN b.usage_status = 'Waiting' THEN
                     GREATEST(TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
                 ELSE 0
             END AS remaining_seconds
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
-        LEFT JOIN bookings b ON w.machine_name = b.machine_name 
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name
             AND b.usage_status IN ('Waiting', 'In progress')
         WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
-        ORDER BY b.booking_date DESC 
+        ORDER BY b.booking_date DESC
         LIMIT 1
     ");
     $stmt->execute([$machine_name]);
     $machine = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    
+
+
     if (!$machine) {
         header("Location: dashboard.php");
         exit();
@@ -129,9 +129,9 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
             THEN 'Incomplete'
-            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW()
             THEN 'Completed'
         END,
         w.status = 'Available'
@@ -181,22 +181,22 @@ $user = $stmt->fetch();
             </div>
         </div>
     </header>
-    
+
     <div class="booking-container">
         <?php if ($machine): ?>
-            <?php 
-            
+            <?php
+
             if ($machine['usage_status'] === 'In progress' && $machine['booking_username'] === $_SESSION['username']) {
                 header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
                 exit();
             }
-            
+
             if ($machine['usage_status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username']) {
                 header("Location: machine_status.php?machine={$machine['machine_name']}&booking_reference={$machine['booking_reference']}");
                 exit();
             }
-            
-            
+
+
             $remaining_time_display = '00 : 00';
             if (isset($machine['remaining_seconds']) && $machine['remaining_seconds'] > 0) {
                 $total_seconds = (int)$machine['remaining_seconds'];
@@ -212,75 +212,75 @@ $user = $stmt->fetch();
                 <div class="machine-info">
                     <h2><?php echo $machine['machine_name']; ?></h2>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                    <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
 
                     <?php if ($machine['status'] === 'Available'): ?>
-                        <button 
-                            onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')" 
+                        <button
+                            onclick="confirmBooking('<?php echo htmlspecialchars($machine['machine_name'], ENT_QUOTES); ?>')"
                             class="confirm-button"
                             type="button">
-                            ชำระเงิน
+                            Pay now
                         </button>
                     <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] === $_SESSION['username'] && !$machine['start_time']): ?>
-                        <p class="status-text">กรุณาเริ่มการซักผ้าที่หน้าเครื่อง</p>
+                        <p class="status-text">Please start the wash at the machine.</p>
                         <div id="bookingWindowTimer" class="timer-display">
-                            เหลือเวลา: <span id="remainingBookingTime"><?php 
+                            Time left: <span id="remainingBookingTime"><?php
                                 $minutes = floor($machine['remaining_seconds'] / 60);
                                 echo sprintf('%02d', $minutes);
-                            ?> </span> นาที
+                            ?> </span> minutes
                         </div>
-                        <button 
+                        <button
                             class="confirm-button"
                             onclick="window.location.href='machine_status.php?machine=<?php echo $machine['machine_name']; ?>&booking_reference=<?php echo $machine['booking_reference']; ?>'">
-                            ไปที่หน้าเครื่อง
+                            Go to machine
                         </button>
                     <?php elseif ($machine['usage_status'] === 'In progress' && $machine['booking_username'] === $_SESSION['username']): ?>
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
-                            
+
                             const initialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const machineEndTime = '<?php echo $machine['end_time']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const timerDisplay = document.getElementById('remainingTime');
                             if (timerDisplay) {
                                 timerDisplay.textContent = initialRemainingTime;
                             }
-                            
-                            
+
+
                             if (machineEndTime) {
                                 const endTimeObj = new Date(machineEndTime + ' UTC');
-                                
+
                                 const timeParts = initialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const timerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (timerDisplay.textContent !== newText) {
                                                 timerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(timerInterval);
                                             timerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -288,51 +288,51 @@ $user = $stmt->fetch();
                             }
                         </script>
                     <?php elseif ($machine['status'] === 'Waiting' && $machine['booking_username'] !== $_SESSION['username']): ?>
-                        
+
                         <div class="machine-timer">
                             <p class="status-text">Waiting</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> นาที</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span> minutes</p>
                         </div>
                         <script>
-                            
+
                             const otherUserInitialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const waitingMachineStartTime = '<?php echo $machine['booking_date']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const waitingTimerDisplay = document.getElementById('remainingTime');
                             if (waitingTimerDisplay) {
                                 waitingTimerDisplay.textContent = otherUserInitialRemainingTime;
                             }
-                            
-                            
+
+
                             if (waitingMachineStartTime) {
-                                
+
                                 const timeParts = otherUserInitialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const waitingTimerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (waitingTimerDisplay.textContent !== newText) {
                                                 waitingTimerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(waitingTimerInterval);
                                             waitingTimerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -340,50 +340,50 @@ $user = $stmt->fetch();
                             }
                         </script>
                     <?php elseif ($machine['status'] === 'In progress' && $machine['booking_username'] !== $_SESSION['username']): ?>
-                        
+
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php echo $remaining_time_display; ?></span></p>
                         </div>
                         <script>
-                            
+
                             const otherUserInitialRemainingTime = '<?php echo $remaining_time_display; ?>';
                             const otherUserMachineEndTime = '<?php echo $machine['end_time']; ?>';
-                            
-                            
+
+
                             function formatTime(minutes, seconds) {
-                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+                                return `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
                             }
-                            
-                            
+
+
                             const timerDisplay = document.getElementById('remainingTime');
                             if (timerDisplay) {
                                 timerDisplay.textContent = otherUserInitialRemainingTime;
                             }
-                            
-                            
+
+
                             if (otherUserMachineEndTime) {
                                 const timeParts = otherUserInitialRemainingTime.split(' : ');
                                 const initialMinutes = parseInt(timeParts[0]);
-                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]); 
+                                const initialSeconds = parseInt(timeParts[1].split(' ')[0]);
                                 let totalSecondsLeft = initialMinutes * 60 + initialSeconds;
-                                
+
                                 if (totalSecondsLeft > 0) {
                                     const timerInterval = setInterval(() => {
                                         totalSecondsLeft--;
-                                        
+
                                         if (totalSecondsLeft >= 0) {
                                             const mins = Math.floor(totalSecondsLeft / 60);
                                             const secs = totalSecondsLeft % 60;
                                             const newText = formatTime(mins, secs);
-                                            
+
                                             if (timerDisplay.textContent !== newText) {
                                                 timerDisplay.textContent = newText;
                                             }
                                         } else {
                                             clearInterval(timerInterval);
                                             timerDisplay.textContent = formatTime(0, 0);
-                                            
+
                                             setTimeout(() => location.reload(), 2000);
                                         }
                                     }, 1000);
@@ -392,8 +392,8 @@ $user = $stmt->fetch();
                         </script>
                     <?php else: ?>
                         <div class="machine-timer">
-                            <p class="status-text"><?php 
-                                
+                            <p class="status-text"><?php
+
                                 if ($machine['usage_status'] === 'Waiting') {
                                     echo 'Waiting';
                                 } else {
@@ -407,23 +407,23 @@ $user = $stmt->fetch();
 
             <div id="paymentSlip" class="payment-slip" style="display: none;">
                 <img src="logo.png" alt="Jamoon Laundry Logo" style="width: 200px; margin-bottom: 20px;">
-                <h2>รายละเอียดการชำระเงิน</h2>
+                <h2>Payment details</h2>
                 <div id="bookingDetails"></div>
                 <div class="action-buttons">
-                    <button class="action-button cancel-button" onclick="hidePaymentSlip()">ยกเลิก</button>
-                    <button class="action-button confirm-button" onclick="processPayment()">ยืนยันชำระเงิน</button>
+                    <button class="action-button cancel-button" onclick="hidePaymentSlip()">Cancel</button>
+                    <button class="action-button confirm-button" onclick="processPayment()">Confirm payment</button>
                 </div>
             </div>
         <?php else: ?>
             <div class="error-message">
-                <p>ไม่พบข้อมูลเครื่องซักผ้า</p>
-                <button onclick="location.href='dashboard.php'" class="return-button">กลับหน้าหลัก</button>
+                <p>Washing machine not found</p>
+                <button onclick="location.href='dashboard.php'" class="return-button">Back to home</button>
             </div>
         <?php endif; ?>
     </div>
 
 <script>
-const BOOKING_WINDOW = 30 * 60; 
+const BOOKING_WINDOW = 30 * 60;
 let currentMachineName = null;
 let currentBookingReference = null;
 let bookingStartTime = null;
@@ -432,29 +432,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('remainingBookingTime')) {
         startBookingWindowTimer(<?php echo $machine['booking_timestamp'] ?? '0'; ?>);
     }
-    
-    
-    
-    setInterval(checkMachineStatus, 30000); 
+
+
+
+    setInterval(checkMachineStatus, 30000);
 });
 
 function confirmBooking(machineName) {
     document.getElementById('overlay').style.display = 'block';
-    
+
     const paymentSlip = document.getElementById('paymentSlip');
     paymentSlip.innerHTML = `
         <div class="payment-header">
-            <h2>รายละเอียดการชำระเงิน</h2>
+            <h2>Payment details</h2>
         </div>
         <div class="payment-details">
-            <p>เครื่องซักผ้า: ${machineName}</p>
-            <p>น้ำหนัก: <?php echo $machine['capacity']; ?> kg</p>
-            <p>ราคา: <?php echo $machine['price_per_use']; ?> บาท</p>
-            <p>เวลาในการซักผ้า: <?php echo $machine['washing_time']; ?> นาที</p>
+            <p>Machine: ${machineName}</p>
+            <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
+            <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
+            <p>Washing time: <?php echo $machine['washing_time']; ?> minutes</p>
         </div>
         <div class="action-buttons">
-            <button class="cancel-button" onclick="hidePaymentSlip()">ยกเลิก</button>
-            <button class="confirm-button" onclick="showConfirmDialog('${machineName}')">ยืนยันชำระเงิน</button>
+            <button class="cancel-button" onclick="hidePaymentSlip()">Cancel</button>
+            <button class="confirm-button" onclick="showConfirmDialog('${machineName}')">Confirm payment</button>
         </div>
     `;
     paymentSlip.style.display = 'block';
@@ -467,10 +467,10 @@ function showConfirmDialog(machineName) {
     confirmDialog.innerHTML = `
         <div class="confirm-content">
             <img src="logo.png" alt="Jamoon Laundry Logo">
-            <p>คุณต้องการยืนยันการชำระเงินหรือไม่?</p>
+            <p>Do you want to confirm payment?</p>
             <div class="confirm-buttons">
-                <button class="cancel-button" onclick="closeConfirmDialog()">ออก</button>
-                <button class="confirm-button" onclick="processPayment('${machineName}')">ยืนยันชำระเงิน</button>
+                <button class="cancel-button" onclick="closeConfirmDialog()">Exit</button>
+                <button class="confirm-button" onclick="processPayment('${machineName}')">Confirm payment</button>
             </div>
         </div>
     `;
@@ -496,7 +496,7 @@ function processPayment(machineName) {
     currentMachineName = machineName;
     const bookingReference = 'BOOK_' + Date.now();
     currentBookingReference = bookingReference;
-    
+
     const formData = new FormData();
     formData.append('action', 'create_booking');
     formData.append('machine_name', machineName);
@@ -517,35 +517,35 @@ function processPayment(machineName) {
     })
     .then(result => {
         if (result.success) {
-            bookingStartTime = result.booking_date; 
+            bookingStartTime = result.booking_date;
             const successMessage = document.createElement('div');
             successMessage.className = 'payment-slip fade-in';
             successMessage.innerHTML = `
                 <div class="success-content">
-                    <h2>ชำระเงินเรียบร้อย</h2>
-                    <p>หมายเลขการจอง: ${bookingReference}</p>
+                    <h2>Payment successful</h2>
+                    <p>Booking reference: ${bookingReference}</p>
                     <p>Username: <?php echo $_SESSION['username']; ?></p>
-                    <p>เครื่องซักผ้า: ${machineName}</p>
-                    <p>ราคา: <?php echo $machine['price_per_use']; ?> บาท</p>
-                    <p>วันเวลาที่ชำระ: ${new Date().toLocaleString('th-TH')}</p>
+                    <p>Machine: ${machineName}</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
+                    <p>Payment time: ${new Date().toLocaleString('en-US')}</p>
                     <div id="bookingWindowTimer" class="timer-display"></div>
                     <div class="action-buttons">
-                        <button class="cancel-button" onclick="exitToBooking()">ออก</button>
-                        <button class="confirm-button" onclick="saveAndRedirect()">บันทึก</button>
+                        <button class="cancel-button" onclick="exitToBooking()">Exit</button>
+                        <button class="confirm-button" onclick="saveAndRedirect()">Save</button>
                     </div>
                 </div>
             `;
             document.body.appendChild(successMessage);
             document.getElementById('paymentSlip').style.display = 'none';
             document.getElementById('overlay').style.display = 'none';
-            startBookingWindowTimer(bookingStartTime); 
+            startBookingWindowTimer(bookingStartTime);
         } else {
             throw new Error(result.error || 'Booking failed');
         }
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('เกิดข้อผิดพลาด: ' + error.message);
+        alert('An error occurred: ' + error.message);
         document.getElementById('overlay').style.display = 'none';
     });
 }
@@ -567,14 +567,14 @@ function startBookingWindowTimer(startTime) {
         const timeLeft = Math.max(endTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
-            const newText = `เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `เหลือเวลา: 00 : 00 นาที`;
+            const newText = `Time left: 00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
@@ -600,15 +600,15 @@ function checkMachineStatus() {
     })
     .then(response => response.json())
     .then(data => {
-        
+
         const statusTextElement = document.querySelector('.status-text');
-        
+
         if (statusTextElement && data.status) {
-            
+
             if (statusTextElement.textContent !== data.status) {
                 statusTextElement.textContent = data.status;
-                
-                
+
+
                 if (data.status === 'Available') {
                     window.location.reload();
                 }
@@ -629,19 +629,19 @@ function startWashingCountdown() {
         const timeLeft = Math.max(endTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
-            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `00 : 00 นาที`;
+            const newText = `00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
             clearInterval(washingInterval);
-            
+
             location.reload();
         }
     }, 1000);

@@ -220,12 +220,12 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    state "Available (Available)" as Available
-    state "Waiting (Waiting)" as Waiting
-    state "In progress (Working)" as Working
-    state "Completed (Finished)" as Finished
-    state "Incomplete (Incomplete)" as Incomplete
-    state "Out of service (Out of service)" as Out
+    state "Available" as Available
+    state "Waiting" as Waiting
+    state "In progress" as Working
+    state "Completed" as Finished
+    state "Incomplete" as Incomplete
+    state "Out of service" as Out
     state "In use (manual in-use)" as Manual
 
     [*] --> Available
@@ -243,10 +243,10 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    state "Waiting (Waiting)" as Waiting
-    state "In progress (Working)" as Working
-    state "Completed (Finished)" as Finished
-    state "Incomplete (Incomplete)" as Incomplete
+    state "Waiting" as Waiting
+    state "In progress" as Working
+    state "Completed" as Finished
+    state "Incomplete" as Incomplete
 
     [*] --> Waiting : create_booking
     Waiting --> Working : start_washing
@@ -473,9 +473,9 @@ laundry-management-system/
 
 | Term | Meaning |
 |---|---|
-| Available (`Available`) | Machine can be booked. |
-| Waiting (`Waiting`) | Booked; user has 30 minutes to start. |
-| Working (`In progress`) | Wash in progress until `end_time`. |
-| Finished (`Completed`) | Wash completed normally. |
-| Incomplete (`Incomplete`) | Booking expired without starting, or cancelled. |
-| Out of service (`Out of service`) | Soft-deleted/hidden machine. |
+| `Available` | Machine can be booked. |
+| `Waiting` | Booked; user has 30 minutes to start. |
+| `In progress` | Wash in progress until `end_time`. |
+| `Completed` | Wash completed normally. |
+| `Incomplete` | Booking expired without starting, or cancelled. |
+| `Out of service` | Soft-deleted/hidden machine. |

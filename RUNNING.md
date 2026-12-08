@@ -243,7 +243,7 @@ Database settings live in `app/Config/config.php` and fall back to XAMPP default
 | Login fails for `admin@jamoon` | Use exactly `admin@jamoon` / `jamoon&@jamoon`. The ampersand is part of the password. |
 | Images/uploads fail | Confirm `assets/images/machines` and `assets/images/profiles` exist and are writable. On Windows with Docker, the bind mount is normally writable. |
 | White screen | Run `docker compose logs -f web`; `php-uploads.ini` enables `display_errors` for development. |
-| Thai text looks garbled in PowerShell | Console encoding issue only; the DB and browser use `utf8mb4`. Query via a SQL client or the browser. |
+| Non-ASCII text looks garbled in PowerShell | Console encoding issue only; the DB and browser use `utf8mb4`. Query via a SQL client or the browser. |
 | Changes to PHP/CSS/JS not visible | Hard-refresh the browser. The folder is bind-mounted; no rebuild needed. |
 | Dockerfile/php.ini changes ignored | Rebuild: `docker compose up -d --build`. |
 | Need to stop everything and free ports | `docker compose down`. Add `-v` only if you also want to delete the DB data. |

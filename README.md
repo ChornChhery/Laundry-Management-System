@@ -41,7 +41,7 @@ Hosted on **InfinityFree** hosting platform - a free web hosting service.
 ### 🛠️ Technical Highlights
 - **⚡ Real-time Updates**: WebSocket-like functionality for live status updates
 - **⏰ Smart Booking**: 30-minute window for machine activation with automatic cancellation
-- **🌐 Multi-language**: Thai language interface with responsive design
+- **🌐 English interface**: Clean English-language UI with responsive design
 - **📱 Mobile Friendly**: Fully responsive layout for all device sizes
 - **🔒 Enterprise Security**: Session management, SQL injection prevention, and input sanitization
 
@@ -227,7 +227,7 @@ http://localhost:8000/
 
 **Expected Behavior:**
 - You should see the Jamoon Laundry homepage with video background
-- Click "คลิกเข้าสู่ระบบ" to access login page
+- Click "Sign in" to access the login page
 - Test login with pre-configured credentials
 
 **Quick Verification Tests:**
@@ -328,7 +328,7 @@ Laundry-Management-System/
 ✅ **Fully Verified**: Tested against all PHP application files
 ✅ **Production Ready**: Includes proper indexes and constraints
 ✅ **Sample Data**: Pre-loaded accounts and machines for immediate testing
-✅ **Thai Language Support**: UTF8MB4 encoding for Thai characters
+✅ **UTF8MB4 Support**: Full UTF8MB4 encoding for multilingual characters
 ✅ **Correct Relationships**: Proper foreign key constraints implemented
 ✅ **Performance Optimized**: Strategic indexes for common queries
 
@@ -356,13 +356,13 @@ If you prefer a complete database dump with real sample data:
 6. **Completion** → Automatic status update upon finish
 
 ### Machine Status States
-- `Available` (**Available**) - Ready for booking
-- `Waiting` (**Waiting to Start**) - Confirmed booking, awaiting user
-- `In progress` (**In Progress**) - Wash cycle active
-- `Incomplete` (**Incomplete**) - Cycle interrupted
-- `Completed` (**Completed**) - Cycle finished
-- `Out of service` (**Out of Service**) - Maintenance mode
-- `Empty` (**Ready**) - Available for next user
+- `Available` - Ready for booking
+- `Waiting` - Confirmed booking, awaiting user
+- `In progress` - Wash cycle active
+- `Incomplete` - Cycle interrupted
+- `Completed` - Cycle finished
+- `Out of service` - Maintenance mode
+- `Empty` - Legacy ready state
 
 ## 🔒 Security Implementation
 
@@ -455,7 +455,7 @@ If you prefer a complete database dump with real sample data:
 
 **Solutions**:
 1. Verify all database tables exist and have data
-2. Check machine statuses are set to 'Available' (Available)
+2. Check machine statuses are set to `Available`
 3. Ensure JavaScript is enabled in browser
 4. Clear browser cookies and session data
 
@@ -518,7 +518,7 @@ This project is developed for **educational and personal use** purposes.
 **Attribution Requirements**:
 - Credit must be given to Mr. Chhery Chorn and Mrs. Maimoon Dangdo as the original developers
 - The educational institution (Prince of Songkla University, Pattani Campus) should be acknowledged
-- Any derivative works must maintain this attribution requirement 
+- Any derivative works must maintain this attribution requirement
 
 ---
 

@@ -17,7 +17,7 @@ $booking_reference = $_GET['booking_reference'] ?? null;
 
 if ($machine_name) {
     $stmt = $pdo->prepare("
-        SELECT 
+        SELECT
             w.machine_name,
             w.status,
             w.machine_images,
@@ -32,25 +32,25 @@ if ($machine_name) {
             b.booking_date,
             UNIX_TIMESTAMP(COALESCE(b.end_time, NOW())) AS end_timestamp,
             UNIX_TIMESTAMP(COALESCE(b.booking_date, NOW())) AS booking_timestamp,
-            CASE 
-                WHEN b.usage_status = 'Waiting' THEN 
+            CASE
+                WHEN b.usage_status = 'Waiting' THEN
                     GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)), 0)
-                WHEN b.usage_status = 'In progress' THEN 
+                WHEN b.usage_status = 'In progress' THEN
                     GREATEST(TIMESTAMPDIFF(MINUTE, NOW(), COALESCE(b.end_time, NOW())), 0)
                 ELSE 0
             END AS remaining_minutes
         FROM washing_machines w
         JOIN machine_types m ON w.serial_number = m.serial_number
-        LEFT JOIN bookings b ON w.machine_name = b.machine_name 
+        LEFT JOIN bookings b ON w.machine_name = b.machine_name
             AND b.usage_status IN ('Waiting', 'In progress')
         WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
-        ORDER BY b.booking_date DESC 
+        ORDER BY b.booking_date DESC
         LIMIT 1
     ");
     $stmt->execute([$machine_name]);
     $machine = $stmt->fetch(PDO::FETCH_ASSOC);
-    
-    
+
+
     if (!$machine) {
         header("Location: dashboard.php");
         exit();
@@ -60,51 +60,51 @@ if ($machine_name) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
-    
+
     try {
         $pdo->beginTransaction();
-        
+
         switch ($_POST['action']) {
             case 'start_washing':
                 $username = $_POST['username'] ?? '';
                 $stmt = $pdo->prepare("
-                    SELECT usage_status, booking_date, username 
-                    FROM bookings 
-                    WHERE booking_reference = ? 
+                    SELECT usage_status, booking_date, username
+                    FROM bookings
+                    WHERE booking_reference = ?
                     AND username = ?
                     FOR UPDATE
                 ");
-                $stmt->execute([$_POST['booking_reference'], $username]); 
+                $stmt->execute([$_POST['booking_reference'], $username]);
                 $booking = $stmt->fetch();
 
-                if ($booking && 
-                    $booking['usage_status'] === 'Waiting' && 
+                if ($booking &&
+                    $booking['usage_status'] === 'Waiting' &&
                     $booking['username'] === $username &&
                     (strtotime($booking['booking_date']) + (30 * 60)) >= time()) {
-                    
+
                     $stmt = $pdo->prepare("
-                        UPDATE bookings 
+                        UPDATE bookings
                         SET start_time = NOW(),
                             end_time = DATE_ADD(NOW(), INTERVAL ? MINUTE),
                             usage_status = 'In progress'
-                        WHERE booking_reference = ? 
+                        WHERE booking_reference = ?
                         AND username = ?
                     ");
                     $result = $stmt->execute([
                         $_POST['washing_time'],
                         $_POST['booking_reference'],
-                        $username 
+                        $username
                     ]);
-                    
+
                     if ($result) {
                         $stmt = $pdo->prepare(
-                            "UPDATE washing_machines 
+                            "UPDATE washing_machines
                             SET status = 'In progress'
                             WHERE machine_name = ?"
                         );
                         $stmt->execute([$_POST['machine_name']]);
                     }
-                    
+
                     $pdo->commit();
                     echo json_encode(['success' => true, 'washing_time' => $_POST['washing_time']]);
                 } else {
@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $pdo->prepare("
                     UPDATE bookings b
                     JOIN washing_machines w ON b.machine_name = w.machine_name
-                    SET b.usage_status = CASE 
+                    SET b.usage_status = CASE
                             WHEN b.start_time IS NULL THEN 'Incomplete'
                             ELSE 'Completed'
                         END,
@@ -125,14 +125,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     AND b.usage_status IN ('Waiting', 'In progress')
                 ");
                 $stmt->execute([$_POST['booking_reference']]);
-                
+
                 $pdo->commit();
                 echo json_encode(['success' => true]);
                 break;
 
             case 'get_status':
                 $stmt = $pdo->prepare(
-                    "SELECT 
+                    "SELECT
                         w.status,
                         b.booking_reference,
                         b.username AS booking_username,
@@ -144,13 +144,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         TIMESTAMPDIFF(SECOND, NOW(), COALESCE(b.end_time, NOW())) AS washing_remaining,
                         TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(COALESCE(b.booking_date, NOW()), INTERVAL 30 MINUTE)) AS booking_remaining
                     FROM washing_machines w
-                    LEFT JOIN bookings b ON w.machine_name = b.machine_name 
+                    LEFT JOIN bookings b ON w.machine_name = b.machine_name
                         AND b.usage_status IN ('Waiting', 'In progress')
                     WHERE w.machine_name = ?
                 ");
                 $stmt->execute([$_POST['machine_name']]);
                 $result = $stmt->fetch(PDO::FETCH_ASSOC);
-                
+
                 if ($result === false) {
                     $result = [
                         'status' => 'Available',
@@ -165,31 +165,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'booking_remaining' => 0
                     ];
                 }
-                
+
                 echo json_encode($result);
                 break;
 
             case 'update_machine_status':
                 $stmt = $pdo->prepare(
-                    "UPDATE bookings 
+                    "UPDATE bookings
                     SET usage_status = 'Completed'
-                    WHERE end_time <= NOW() 
+                    WHERE end_time <= NOW()
                     AND usage_status = 'In progress'
                 ");
                 $stmt->execute();
 
                 $stmt = $pdo->prepare(
-                    "UPDATE washing_machines 
+                    "UPDATE washing_machines
                     SET status = 'Available'
                     WHERE machine_name IN (
-                        SELECT DISTINCT machine_name 
-                        FROM bookings 
+                        SELECT DISTINCT machine_name
+                        FROM bookings
                         WHERE usage_status = 'Completed'
                         AND end_time <= NOW()
                     )
                 ");
                 $stmt->execute();
-                
+
                 $pdo->commit();
                 echo json_encode(['success' => true]);
                 break;
@@ -213,7 +213,7 @@ $stmt = $pdo->prepare(
     SET b.usage_status = 'Incomplete',
         w.status = 'Available'
     WHERE b.usage_status = 'Waiting'
-    AND b.start_time IS NULL 
+    AND b.start_time IS NULL
     AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30"
 );
 $stmt->execute();
@@ -273,25 +273,25 @@ $stmt->execute();
                 <div class="machine-info">
                     <h2><?php echo $machine['machine_name']; ?></h2>
                     <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                    <p>Price: <?php echo $machine['price_per_use']; ?> บาท</p>
+                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
                     <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
-                    
+
                     <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'Waiting' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
                         <div id="bookingWindowTimer" class="timer-display">
-                            เหลือเวลา: <span id="remainingBookingTime"><?php 
+                            Time left: <span id="remainingBookingTime"><?php
                                 $minutes = floor($machine['remaining_minutes']);
                                 echo sprintf('%2d', $minutes);
-                            ?></span> นาที
+                            ?></span> minutes
                         </div>
-                        <button id="startWashing" 
+                        <button id="startWashing"
                                 class="confirm-button"
                                 onclick="startWashingTimer('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>')">
-                            เริ่มซักผ้า
+                            Start washing
                         </button>
                     <?php elseif ($machine['usage_status'] === 'In progress'): ?>
                         <div class="machine-timer">
-                            <p class="status-text">กำลังซักผ้า</p>
-                            <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
+                            <p class="status-text">Washing in progress</p>
+                            <p class="timer-text">Time left: <span id="remainingTime"><?php
                                 $minutes = floor($machine['remaining_minutes']);
                                 echo sprintf('%2d', $minutes);
                             ?> </span></p>
@@ -299,13 +299,13 @@ $stmt->execute();
                     <?php elseif ($machine['status'] === 'Available' && $machine['usage_status'] !== 'In progress'): ?>
                         <div class="machine-timer">
                             <p class="status-text">Available</p>
-                            <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">จองเครื่องใหม่</button>
+                            <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">Book again</button>
                         </div>
                     <?php else: ?>
                         <div class="machine-timer">
                             <p class="status-text"><?php echo $machine['status']; ?></p>
                             <?php if ($machine['remaining_minutes'] > 0): ?>
-                                <p class="timer-text">เหลือเวลา: <span id="remainingTime"><?php 
+                                <p class="timer-text">Time left: <span id="remainingTime"><?php
                                     $minutes = floor($machine['remaining_minutes']);
                                     echo sprintf('%2d', $minutes);
                                 ?></span></p>
@@ -316,22 +316,22 @@ $stmt->execute();
             </div>
         <?php else: ?>
             <div class="error-message">
-                <p>ไม่พบข้อมูลเครื่องซักผ้า</p>
-                <button onclick="location.href='dashboard.php'" class="return-button">กลับหน้าหลัก</button>
+                <p>Washing machine not found</p>
+                <button onclick="location.href='dashboard.php'" class="return-button">Back to home</button>
             </div>
         <?php endif; ?>
     </div>
 
 <script>
-const BOOKING_WINDOW = 30 * 60; 
-const RESET_WINDOW = 2 * 60; 
+const BOOKING_WINDOW = 30 * 60;
+const RESET_WINDOW = 2 * 60;
 
 
 if (document.querySelector('.status-text')?.textContent === 'Available') {
-    
+
     setTimeout(() => {
         window.location.href = 'booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';
-    }, 1000); 
+    }, 1000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -340,8 +340,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (document.getElementById('remainingTime')) {
         startWashingCountdown();
     }
-    
-    
+
+
     setInterval(checkMachineStatus, 15000);
 });
 
@@ -356,11 +356,11 @@ function startBookingWindowTimer() {
         const timeLeft = Math.max(bookingEndTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
-            timerDisplay.textContent = `เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            timerDisplay.textContent = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
         } else {
-            timerDisplay.textContent = `เหลือเวลา: 00 : 00 นาที`;
+            timerDisplay.textContent = `Time left: 00 : 00 minutes`;
         }
 
         if (timeLeft <= 0) {
@@ -375,7 +375,7 @@ function startWashingTimer(machineName, bookingReference) {
     const startButton = document.getElementById('startWashing');
     if (startButton) {
         startButton.disabled = true;
-        startButton.style.display = 'none'; 
+        startButton.style.display = 'none';
     }
 
     const formData = new URLSearchParams();
@@ -383,7 +383,7 @@ function startWashingTimer(machineName, bookingReference) {
     formData.append('machine_name', machineName);
     formData.append('booking_reference', bookingReference);
     formData.append('washing_time', <?php echo $machine['washing_time']; ?>);
-    formData.append('username', '<?php echo $_SESSION['username']; ?>'); 
+    formData.append('username', '<?php echo $_SESSION['username']; ?>');
 
     fetch('machine_status.php', {
         method: 'POST',
@@ -395,9 +395,9 @@ function startWashingTimer(machineName, bookingReference) {
     .then(response => response.json())
     .then(result => {
         if (result.success) {
-            window.location.reload(); 
+            window.location.reload();
         } else {
-            alert('ไม่สามารถเริ่มการซักผ้าได้: ' + (result.error || 'เกิดข้อผิดพลาด'));
+            alert('Could not start the wash: ' + (result.error || 'An error occurred'));
             if (startButton) {
                 startButton.disabled = false;
                 startButton.style.display = 'block';
@@ -406,7 +406,7 @@ function startWashingTimer(machineName, bookingReference) {
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('เกิดข้อผิดพลาด: ' + error.message);
+        alert('An error occurred: ' + error.message);
         if (startButton) {
             startButton.disabled = false;
             startButton.style.display = 'block';
@@ -424,14 +424,14 @@ function startWashingCountdown() {
         const timeLeft = Math.max(endTime - currentTime, 0);
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
+
         if (timeLeft > 0) {
-            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} นาที`;
+            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
         } else {
-            const newText = `00 : 00 นาที`;
+            const newText = `00 : 00 minutes`;
             if (timerDisplay.textContent !== newText) {
                 timerDisplay.textContent = newText;
             }
@@ -453,16 +453,16 @@ function startResetPeriod(machineName, bookingReference) {
         const seconds = resetTimeLeft % 60;
         if (resetTimeLeft > 0) {
             const newHtml = `
-                <p class="status-text">กำลังรีเซ็ตเครื่อง</p>
-                <p class="timer-text">เหลือเวลา: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}</p>
+                <p class="status-text">Resetting machine</p>
+                <p class="timer-text">Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}</p>
             `;
             if (timerDisplay.innerHTML !== newHtml) {
                 timerDisplay.innerHTML = newHtml;
             }
         } else {
             const newHtml = `
-                <p class="status-text">กำลังรีเซ็ตเครื่อง</p>
-                <p class="timer-text">เหลือเวลา: 00 : 00</p>
+                <p class="status-text">Resetting machine</p>
+                <p class="timer-text">Time left: 00 : 00</p>
             `;
             if (timerDisplay.innerHTML !== newHtml) {
                 timerDisplay.innerHTML = newHtml;
@@ -487,7 +487,7 @@ function startResetPeriod(machineName, bookingReference) {
             .then(response => response.json())
             .then(result => {
                 if (result.success) {
-                    
+
                     window.location.reload();
                 }
             })
@@ -510,17 +510,17 @@ function checkMachineStatus() {
     })
     .then(response => response.json())
     .then(data => {
-        
+
         const statusTextElement = document.querySelector('.status-text');
-        
+
         if (statusTextElement && data.status) {
-            
+
             if (statusTextElement.textContent !== data.status) {
-                
+
                 if (data.status === 'Available') {
                     window.location.href = 'booking.php?machine=<?php echo $machine['machine_name']; ?>';
                 } else {
-                    
+
                     window.location.reload();
                 }
             }

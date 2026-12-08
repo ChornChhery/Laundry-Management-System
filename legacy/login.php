@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once("connectDB.php"); 
+require_once("connectDB.php");
 
 
 if (isset($_POST['sign_up'])) {
@@ -18,7 +18,7 @@ if (isset($_POST['sign_up'])) {
         $message = "Passwords do not match";
         $message_type = "error";
     } else {
-        
+
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
         $stmt->bindParam(":username", $username);
         $stmt->execute();
@@ -52,7 +52,7 @@ if (isset($_POST['sign_in'])) {
         $message = "Username and password are required";
         $message_type = "error";
     } else {
-        
+
         if ($username === 'admin@jamoon' && $password === 'jamoon&@jamoon') {
             session_regenerate_id(true);
             $_SESSION['username'] = 'admin@jamoon';
@@ -61,7 +61,7 @@ if (isset($_POST['sign_in'])) {
             exit();
         }
 
-        
+
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :username LIMIT 1");
         $stmt->bindParam(":username", $username);
         $stmt->execute();
@@ -92,7 +92,7 @@ if (isset($_POST['sign_in'])) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css" />
     <link rel="stylesheet" href="style.css">
     <style>
-        
+
         .notification {
             position: fixed;
             top: 20px;
@@ -154,7 +154,7 @@ if (isset($_POST['sign_in'])) {
             }
         }
 
-        
+
         @media (max-width: 768px) {
             .notification {
                 right: 10px;
@@ -192,7 +192,7 @@ if (isset($_POST['sign_in'])) {
                 display: none;
             }
 
-            
+
             .mobile-toggle {
                 display: block;
                 text-align: center;
@@ -237,7 +237,7 @@ if (isset($_POST['sign_in'])) {
     </style>
 </head>
 <body>
- 
+
     <header>
         <h2> Jamoon Laundry !</h2>
     </header>
@@ -249,33 +249,33 @@ if (isset($_POST['sign_in'])) {
             <span class="close-btn" onclick="closeNotification()">&times;</span>
         </div>
     <?php } ?>
- 
+
     <div class="container">
         <div class="form-container sign-up-container">
             <form method="POST">
                 <h1>Create Account</h1>
                 <span>or use your username for registration</span>
- 
+
                 <div class="infield">
                     <input type="text" placeholder="Username" name="username" required />
                 </div>
- 
+
                 <div class="infield">
                     <input type="password" placeholder="Password" name="password" required />
                 </div>
- 
+
                 <div class="infield">
                     <input type="password" placeholder="Confirm Password" name="confirm_password" required />
                 </div>
- 
+
                 <button type="submit" name="sign_up">Sign Up</button>
-                
+
                 <div class="mobile-toggle">
                     Already have an account? <button type="button" onclick="switchToSignIn()">Sign In</button>
                 </div>
             </form>
         </div>
- 
+
         <div class="form-container sign-in-container">
             <form method="POST">
                 <h1>Login here</h1>
@@ -287,30 +287,30 @@ if (isset($_POST['sign_in'])) {
                     <input type="password" placeholder="Password" name="password" required />
                 </div>
                 <button type="submit" name="sign_in">Sign In</button>
-                
+
                 <div class="mobile-toggle">
                     Don't have an account? <button type="button" onclick="switchToSignUp()">Sign Up</button>
                 </div>
             </form>
         </div>
- 
+
         <div class="overlay-container" id="overlayCon">
             <div class="overlay">
                 <div class="overlay-panel overlay-left">
                     <img src="logo.png" alt="Jamoon Laundry Logo" class="logo">
                     <p>
                         Welcome back to Jamoon Laundry<br><br>
-                        ซักสะอาด สะดวก รวดเร็ว 24 ชั่วโมง
+                        Clean laundry, convenient and fast, 24 hours a day
                     </p>
                     <button type="button" class="ghost" id="signIn">Sign In</button>
                 </div>
-               
+
                 <div class="overlay-panel overlay-right">
                     <img src="logo.png" alt="Jamoon Laundry Logo" class="logo">
                     <p>
                         Welcome back to Jamoon Laundry<br><br>
-                        ซักสะอาด สะดวก รวดเร็ว 24 ชั่วโมง
-                    </p>                
+                        Clean laundry, convenient and fast, 24 hours a day
+                    </p>
                     <button type="button" class="ghost" id="signUp">Sign Up</button>
                 </div>
             </div>
@@ -334,7 +334,7 @@ if (isset($_POST['sign_in'])) {
             });
         }
 
-        
+
         function switchToSignUp() {
             container.classList.add('right-panel-active');
         }
@@ -343,7 +343,7 @@ if (isset($_POST['sign_in'])) {
             container.classList.remove('right-panel-active');
         }
 
-        
+
         setTimeout(() => {
             const notification = document.getElementById('notification');
             if (notification) {

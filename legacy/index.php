@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,26 +19,26 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: 120px; 
+    height: 120px;
     background: linear-gradient(to right, #141E30, #243B55);
     color: white;
     text-align: center;
-    line-height: 80px; 
+    line-height: 80px;
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
-    z-index: 1000; 
+    z-index: 1000;
 }
 
 header h2 {
-    font-size: 32px; 
+    font-size: 32px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 2px;
     position: relative;
     z-index: 2;
     animation: fadeIn 1s ease-in-out;
-      
-    
-    margin-top: 15px; 
+
+
+    margin-top: 15px;
 }
 
 
@@ -110,7 +110,7 @@ header:hover::before {
     .content {
         padding: 50px 70px;
         animation: fadeInUp 1s ease-out;
-        margin-top: 50px; 
+        margin-top: 50px;
     }
 
     @keyframes fadeInUp {
@@ -176,7 +176,7 @@ header:hover::before {
     }
 
 
-    
+
     @media (max-width: 768px) {
         header {
             height: 80px;
@@ -220,7 +220,7 @@ header:hover::before {
             padding: 8px 20px;
         }
     }
-    
+
 </style>
 
 <body>
@@ -232,17 +232,17 @@ header:hover::before {
         <video autoplay loop class="background-video">
             <source src="preview.mp4" type="video/mp4">
         </video>
-        
+
         <div class="content">
-            <p>ซักสะอาด สะดวก รวดเร็ว 24 ชั่วโมง</p>
+            <p>Clean laundry, convenient and fast, 24 hours a day</p>
             <a href="login.php" class="cta-button">
-                <button class="cta">คลิกเข้าสู่ระบบ</button>
+                <button class="cta">Sign in</button>
             </a>
         </div>
     </section>
 
     <script>
-        
+
         document.addEventListener('click', function() {
             const video = document.querySelector('video');
             video.muted = false;
@@ -251,13 +251,13 @@ header:hover::before {
         document.addEventListener('DOMContentLoaded', function() {
         const video = document.querySelector('video');
         video.play();
-        
-        
+
+
         video.addEventListener('pause', function() {
             video.play();
         });
-        
-        
+
+
         video.addEventListener('ended', function() {
             video.currentTime = 0;
             video.play();

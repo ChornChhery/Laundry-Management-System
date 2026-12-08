@@ -13,13 +13,13 @@ $isAdmin = ($_SESSION['username'] === 'admin@jamoon');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
-    
-    
+
+
     if (!$isAdmin) {
         echo json_encode(['success' => false, 'error' => 'Unauthorized: Admin access required']);
         exit;
     }
-    
+
     if (isset($_POST['action'])) {
         try {
             switch ($_POST['action']) {
@@ -28,12 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         echo json_encode(['success' => false, 'error' => 'Machine name is required']);
                         exit;
                     }
-                    
+
                     $pdo->beginTransaction();
-                    
+
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
                     $result = $stmt->execute([$_POST['machine_name']]);
-                    
+
                     if ($result) {
                         $pdo->commit();
                         echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
@@ -42,32 +42,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         echo json_encode(['success' => false, 'error' => 'Failed to update machine status']);
                     }
                     exit;
-                    
+
                 case 'toggle_status':
                     $stmt = $pdo->prepare("SELECT status FROM washing_machines WHERE machine_name = ?");
                     $stmt->execute([$_POST['machine_name']]);
                     $currentStatus = $stmt->fetchColumn();
-                    
-                    
+
+
                     if (isset($_POST['new_status'])) {
                         $newStatus = $_POST['new_status'];
                     } else {
-                        
+
                         $newStatus = ($currentStatus === 'Available') ? 'In use' : 'Available';
                     }
-                    
+
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = ? WHERE machine_name = ?");
                     $stmt->execute([$newStatus, $_POST['machine_name']]);
-                    
+
                     echo json_encode(['success' => true]);
                     exit;
-                    
+
                 case 'edit':
                     $oldMachineName = $_POST['old_machine_name'];
                     $newMachineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ? AND machine_name != ?");
                     $stmt->execute([$newMachineName, $oldMachineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -75,9 +75,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
-                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines w 
-                                        JOIN machine_types m ON w.serial_number = m.serial_number 
+
+                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines w
+                                        JOIN machine_types m ON w.serial_number = m.serial_number
                                         WHERE m.serial_number = ? AND w.machine_name != ?");
                     $stmt->execute([$serialNumber, $oldMachineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -85,17 +85,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
-                    $stmt1 = $pdo->prepare("UPDATE machine_types SET 
+
+                    $stmt1 = $pdo->prepare("UPDATE machine_types SET
                         serial_number = ?,
                         capacity = ?,
                         price_per_use = ?,
                         washing_time = ?
                         WHERE serial_number = (
-                            SELECT serial_number FROM washing_machines 
+                            SELECT serial_number FROM washing_machines
                             WHERE machine_name = ?
                         )");
-                    
+
                     $stmt1->execute([
                         $_POST['serial_number'],
                         $_POST['capacity'],
@@ -103,42 +103,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_POST['washing_time'],
                         $oldMachineName
                     ]);
-                    
-                    
-                    $stmt2 = $pdo->prepare("UPDATE washing_machines SET 
+
+
+                    $stmt2 = $pdo->prepare("UPDATE washing_machines SET
                         machine_name = ?,
                         serial_number = ?
                         WHERE machine_name = ?");
-                    
+
                     $stmt2->execute([
                         $_POST['machine_name'],
                         $_POST['serial_number'],
                         $oldMachineName
                     ]);
-                    
+
                     if (isset($_FILES['machine_image']) && $_FILES['machine_image']['size'] > 0) {
                         $targetDir = "assets/images/machines/";
                         $fileName = time() . '_' . basename($_FILES["machine_image"]["name"]);
                         $targetFilePath = $targetDir . $fileName;
-                        
+
                         if (move_uploaded_file($_FILES["machine_image"]["tmp_name"], $targetFilePath)) {
-                            $stmt3 = $pdo->prepare("UPDATE washing_machines SET 
-                                machine_images = ? 
+                            $stmt3 = $pdo->prepare("UPDATE washing_machines SET
+                                machine_images = ?
                                 WHERE machine_name = ?");
                             $stmt3->execute([$targetFilePath, $_POST['machine_name']]);
                         }
                     }
-                    
+
                     echo json_encode(['success' => true]);
                     exit;
-                    
+
                 case 'add_machine':
                     $pdo->beginTransaction();
-                    
+
                     $machineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ?");
                     $stmt->execute([$machineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM machine_types WHERE serial_number = ?");
                     $stmt->execute([$serialNumber]);
                     if ($stmt->fetchColumn() > 0) {
@@ -158,10 +158,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!file_exists($targetDir)) {
                         mkdir($targetDir, 0777, true);
                     }
-                    
+
                     $fileName = time() . '_' . basename($_FILES["machine_image"]["name"]);
                     $targetFilePath = $targetDir . $fileName;
-                    
+
                     if (move_uploaded_file($_FILES["machine_image"]["tmp_name"], $targetFilePath)) {
                         $stmt1 = $pdo->prepare("INSERT INTO machine_types (serial_number, capacity, price_per_use, washing_time) VALUES (?, ?, ?, ?)");
                         $stmt1->execute([
@@ -170,21 +170,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_POST['price_per_use'],
                             $_POST['washing_time']
                         ]);
-                        
+
                         $stmt2 = $pdo->prepare("INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'Available')");
                         $stmt2->execute([
                             $_POST['machine_name'],
                             $_POST['serial_number'],
                             $targetFilePath
                         ]);
-                        
+
                         $pdo->commit();
                         echo json_encode(['success' => true]);
                     } else {
                         throw new Exception('Failed to upload image');
                     }
                     exit;
-                    
+
                 default:
                     echo json_encode(['success' => false, 'error' => 'Unknown action: ' . $_POST['action']]);
                     exit;
@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (isset($_GET['get_machine']) && $isAdmin) {
     try {
         $stmt = $pdo->prepare("
-            SELECT 
+            SELECT
                 w.machine_name,
                 w.serial_number,
                 w.machine_images,
@@ -219,7 +219,7 @@ if (isset($_GET['get_machine']) && $isAdmin) {
         ");
         $stmt->execute([$_GET['get_machine']]);
         $machine = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         header('Content-Type: application/json');
         if ($machine) {
             echo json_encode($machine);
@@ -236,16 +236,16 @@ if (isset($_GET['get_machine']) && $isAdmin) {
 
 
 try {
-    
+
     $debugStmt = $pdo->prepare("SELECT DISTINCT status, HEX(status) as status_hex FROM washing_machines");
     $debugStmt->execute();
     $allStatuses = $debugStmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    
+
+
     if ($isAdmin) {
-        
-        $stmt = $pdo->prepare("SELECT 
-            w.*, 
+
+        $stmt = $pdo->prepare("SELECT
+            w.*,
             m.capacity,
             m.price_per_use,
             m.washing_time,
@@ -258,9 +258,9 @@ try {
         ORDER BY w.status = 'Available' DESC, w.machine_name ASC");
         $stmt->execute();
     } else {
-        
-        $stmt = $pdo->prepare("SELECT 
-            w.*, 
+
+        $stmt = $pdo->prepare("SELECT
+            w.*,
             m.capacity,
             m.price_per_use,
             m.washing_time,
@@ -281,22 +281,22 @@ try {
 
 if ($isAdmin) {
     try {
-        $revenueStmt = $pdo->prepare("SELECT SUM(m.price_per_use) as total_revenue 
+        $revenueStmt = $pdo->prepare("SELECT SUM(m.price_per_use) as total_revenue
             FROM bookings b
             JOIN washing_machines w ON b.machine_name = w.machine_name
             JOIN machine_types m ON w.serial_number = m.serial_number
-            WHERE b.usage_status = 'เสร้จสิ้น'");
+            WHERE b.usage_status = 'Completed'");
         $revenueStmt->execute();
         $revenue = $revenueStmt->fetch(PDO::FETCH_ASSOC);
 
-        $userStmt = $pdo->prepare("SELECT COUNT(*) as total_users 
-            FROM users 
+        $userStmt = $pdo->prepare("SELECT COUNT(*) as total_users
+            FROM users
             WHERE username != 'admin@jamoon'");
         $userStmt->execute();
         $userCount = $userStmt->fetch(PDO::FETCH_ASSOC);
 
-        $todayBookings = $pdo->prepare("SELECT COUNT(*) as today_bookings 
-            FROM bookings 
+        $todayBookings = $pdo->prepare("SELECT COUNT(*) as today_bookings
+            FROM bookings
             WHERE DATE(booking_date) = CURDATE()");
         $todayBookings->execute();
         $bookingCount = $todayBookings->fetch(PDO::FETCH_ASSOC);
@@ -319,9 +319,9 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
             THEN 'Incomplete'
-            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW()
             THEN 'Completed'
         END,
         w.status = 'Available'

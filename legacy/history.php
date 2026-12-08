@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once("connectDB.php"); 
+require_once("connectDB.php");
 
 if (!isset($pdo)) {
     die("Database connection not established.");
@@ -13,7 +13,7 @@ if (!isset($_SESSION['username'])) {
 
 $username = $_SESSION['username'];
 $stmt = $pdo->prepare("
-    SELECT 
+    SELECT
         b.*,
         w.machine_images,
         w.machine_name,
@@ -42,9 +42,9 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
             THEN 'Incomplete'
-            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW()
             THEN 'Completed'
         END,
         w.status = 'Available'
@@ -119,8 +119,8 @@ $stmt->execute();
         <?php else: ?>
             <div class="booking-grid">
                 <?php foreach ($bookings as $booking): ?>
-                    <div class="booking-card" 
-                        data-status="<?php echo $booking['usage_status']; ?>" 
+                    <div class="booking-card"
+                        data-status="<?php echo $booking['usage_status']; ?>"
                         data-machine-status="<?php echo $booking['machine_status']; ?>">
                         <img src="<?php echo $booking['machine_images']; ?>" alt="Machine" class="booking-image">
                         <div class="booking-details">
@@ -136,7 +136,7 @@ $stmt->execute();
                                     Date: <?php echo date('F j, Y, g:i a', strtotime($booking['booking_date'])); ?>
                                 </div>
                                 <p>Capacity: <?php echo $booking['capacity']; ?> kg</p>
-                                <p>Price: <?php echo $booking['price_per_use']; ?> บาท</p>
+                                <p>Price: <?php echo $booking['price_per_use']; ?> THB</p>
                                 <p>Duration: <?php echo $booking['washing_time']; ?> minutes</p>
                             </div>
                         </div>
@@ -147,14 +147,14 @@ $stmt->execute();
     </div>
 
 <script>
-        
+
         document.querySelectorAll('.filter-button').forEach(button => {
             button.addEventListener('click', function() {
-                
+
                 document.querySelectorAll('.filter-button').forEach(btn => {
                     btn.classList.remove('active');
                 });
-                
+
                 this.classList.add('active');
 
                 const filter = this.dataset.filter;
@@ -165,15 +165,15 @@ $stmt->execute();
                         case 'all':
                             card.style.display = 'block';
                             break;
-                            
+
                         case 'completed':
                             card.style.display = card.dataset.status === 'Completed' ? 'block' : 'none';
                             break;
-                            
+
                         case 'pending':
                             card.style.display = ['Waiting', 'In progress'].includes(card.dataset.status) ? 'block' : 'none';
                             break;
-                            
+
                         case 'cancelled':
                             card.style.display = card.dataset.status === 'Incomplete' ? 'block' : 'none';
                             break;
@@ -182,11 +182,11 @@ $stmt->execute();
             });
         });
 
-        
+
         function sortBookings(option) {
             const bookingGrid = document.querySelector('.booking-grid');
             const bookings = Array.from(bookingGrid.children);
-            
+
             bookings.sort((a, b) => {
                 switch(option) {
                     case 'asc':

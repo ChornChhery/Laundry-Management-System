@@ -49,7 +49,7 @@
                         <p><span>Price</span> <strong>THB <?php echo e($machine['price_per_use']); ?></strong></p>
                         <p><span>Washing time</span> <strong><?php echo e($machine['washing_time']); ?> min</strong></p>
                         <p><span>Total bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
-                        <p><span>Revenue</span> <strong>THB <?php echo number_format($machine['total_revenue']); ?></strong></p>
+                        <p><span>Revenue</span> <strong>THB <?php echo number_format((float) ($machine['total_revenue'] ?? 0)); ?></strong></p>
                         <p><span>Today's usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
                     </div>
                     <div class="card-actions">
@@ -89,7 +89,7 @@
                             <td><?php echo e($userStat['username']); ?></td>
                             <td><?php echo date('Y-m-d', strtotime($userStat['created_at'])); ?></td>
                             <td><?php echo $userStat['total_bookings']; ?></td>
-                            <td>THB <?php echo number_format($userStat['total_spent']); ?></td>
+                            <td>THB <?php echo number_format((float) ($userStat['total_spent'] ?? 0)); ?></td>
                             <td><?php echo e($userStat['favorite_machine']); ?></td>
                             <td><?php echo $userStat['last_booking_date'] ? date('Y-m-d', strtotime($userStat['last_booking_date'])) : 'Never'; ?></td>
                         </tr>
@@ -112,7 +112,7 @@
                 </div>
                 <div class="summary-card">
                     <h3>Total revenue</h3>
-                    <p>THB <?php echo number_format($overallStats['total_revenue']); ?></p>
+                    <p>THB <?php echo number_format((float) ($overallStats['total_revenue'] ?? 0)); ?></p>
                 </div>
                 <div class="summary-card">
                     <h3>Total bookings</h3>
@@ -123,7 +123,7 @@
                     <p><?php echo $overallStats['today_bookings']; ?></p>
                 </div>
             </div>
-            
+
             <div class="report-filters">
                 <div class="filter-group">
                     <label for="timeFilter">Time period</label>
@@ -148,7 +148,7 @@
                 <button id="applyFilters" class="apply-filters-btn">Apply Filters</button>
                 <button id="resetFilters" class="reset-filters-btn">Reset</button>
             </div>
-            
+
             <div class="detailed-reports">
                 <div class="chart-row">
                     <div class="chart-container">
@@ -162,7 +162,7 @@
                         <canvas id="dailyRevenueChart" role="img" aria-label="Line chart of daily revenue"></canvas>
                     </div>
                 </div>
-                
+
                 <div class="monthly-summary" role="region" aria-label="Monthly summary table" tabindex="0">
                     <h3>Monthly summary</h3>
                     <table>
@@ -174,7 +174,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <?php 
+                            <?php
                             $monthSummary = [];
                             foreach ($monthlyRevenue as $revenue) {
                                 if (!isset($monthSummary[$revenue['month']])) {
@@ -187,7 +187,7 @@
                             <tr>
                                 <td><?php echo $month; ?></td>
                                 <td><?php echo $stats['total_uses']; ?></td>
-                                <td>THB <?php echo number_format($stats['revenue']); ?></td>
+                                <td>THB <?php echo number_format((float) ($stats['revenue'] ?? 0)); ?></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -215,7 +215,7 @@
                                         <td><?php echo $stat['date']; ?></td>
                                         <td><?php echo $stat['machines_used']; ?></td>
                                         <td><?php echo $stat['usage_count']; ?></td>
-                                        <td>THB <?php echo number_format($stat['revenue']); ?></td>
+                                        <td>THB <?php echo number_format((float) ($stat['revenue'] ?? 0)); ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -228,7 +228,7 @@
     </div>
 
     <script>
-        
+
         window.adminData = {
             userStats: <?php echo json_encode($userStats, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
             chartLabels: <?php echo json_encode($chartLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,

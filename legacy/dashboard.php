@@ -13,13 +13,13 @@ $isAdmin = ($_SESSION['username'] === 'admin@jamoon');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
-    
-    
+
+
     if (!$isAdmin) {
         echo json_encode(['success' => false, 'error' => 'Unauthorized: Admin access required']);
         exit;
     }
-    
+
     if (isset($_POST['action'])) {
         try {
             switch ($_POST['action']) {
@@ -28,12 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         echo json_encode(['success' => false, 'error' => 'Machine name is required']);
                         exit;
                     }
-                    
+
                     $pdo->beginTransaction();
-                    
+
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
                     $result = $stmt->execute([$_POST['machine_name']]);
-                    
+
                     if ($result) {
                         $pdo->commit();
                         echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
@@ -42,32 +42,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         echo json_encode(['success' => false, 'error' => 'Failed to update machine status']);
                     }
                     exit;
-                    
+
                 case 'toggle_status':
                     $stmt = $pdo->prepare("SELECT status FROM washing_machines WHERE machine_name = ?");
                     $stmt->execute([$_POST['machine_name']]);
                     $currentStatus = $stmt->fetchColumn();
-                    
-                    
+
+
                     if (isset($_POST['new_status'])) {
                         $newStatus = $_POST['new_status'];
                     } else {
-                        
+
                         $newStatus = ($currentStatus === 'Available') ? 'In use' : 'Available';
                     }
-                    
+
                     $stmt = $pdo->prepare("UPDATE washing_machines SET status = ? WHERE machine_name = ?");
                     $stmt->execute([$newStatus, $_POST['machine_name']]);
-                    
+
                     echo json_encode(['success' => true]);
                     exit;
-                    
+
                 case 'edit':
                     $oldMachineName = $_POST['old_machine_name'];
                     $newMachineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ? AND machine_name != ?");
                     $stmt->execute([$newMachineName, $oldMachineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -75,9 +75,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
-                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines w 
-                                        JOIN machine_types m ON w.serial_number = m.serial_number 
+
+                    $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines w
+                                        JOIN machine_types m ON w.serial_number = m.serial_number
                                         WHERE m.serial_number = ? AND w.machine_name != ?");
                     $stmt->execute([$serialNumber, $oldMachineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -85,17 +85,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
-                    $stmt1 = $pdo->prepare("UPDATE machine_types SET 
+
+                    $stmt1 = $pdo->prepare("UPDATE machine_types SET
                         serial_number = ?,
                         capacity = ?,
                         price_per_use = ?,
                         washing_time = ?
                         WHERE serial_number = (
-                            SELECT serial_number FROM washing_machines 
+                            SELECT serial_number FROM washing_machines
                             WHERE machine_name = ?
                         )");
-                    
+
                     $stmt1->execute([
                         $_POST['serial_number'],
                         $_POST['capacity'],
@@ -103,42 +103,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_POST['washing_time'],
                         $oldMachineName
                     ]);
-                    
-                    
-                    $stmt2 = $pdo->prepare("UPDATE washing_machines SET 
+
+
+                    $stmt2 = $pdo->prepare("UPDATE washing_machines SET
                         machine_name = ?,
                         serial_number = ?
                         WHERE machine_name = ?");
-                    
+
                     $stmt2->execute([
                         $_POST['machine_name'],
                         $_POST['serial_number'],
                         $oldMachineName
                     ]);
-                    
+
                     if (isset($_FILES['machine_image']) && $_FILES['machine_image']['size'] > 0) {
                         $targetDir = "assets/images/machines/";
                         $fileName = time() . '_' . basename($_FILES["machine_image"]["name"]);
                         $targetFilePath = $targetDir . $fileName;
-                        
+
                         if (move_uploaded_file($_FILES["machine_image"]["tmp_name"], $targetFilePath)) {
-                            $stmt3 = $pdo->prepare("UPDATE washing_machines SET 
-                                machine_images = ? 
+                            $stmt3 = $pdo->prepare("UPDATE washing_machines SET
+                                machine_images = ?
                                 WHERE machine_name = ?");
                             $stmt3->execute([$targetFilePath, $_POST['machine_name']]);
                         }
                     }
-                    
+
                     echo json_encode(['success' => true]);
                     exit;
-                    
+
                 case 'add_machine':
                     $pdo->beginTransaction();
-                    
+
                     $machineName = $_POST['machine_name'];
                     $serialNumber = $_POST['serial_number'];
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM washing_machines WHERE machine_name = ?");
                     $stmt->execute([$machineName]);
                     if ($stmt->fetchColumn() > 0) {
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    
+
                     $stmt = $pdo->prepare("SELECT COUNT(*) FROM machine_types WHERE serial_number = ?");
                     $stmt->execute([$serialNumber]);
                     if ($stmt->fetchColumn() > 0) {
@@ -158,10 +158,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!file_exists($targetDir)) {
                         mkdir($targetDir, 0777, true);
                     }
-                    
+
                     $fileName = time() . '_' . basename($_FILES["machine_image"]["name"]);
                     $targetFilePath = $targetDir . $fileName;
-                    
+
                     if (move_uploaded_file($_FILES["machine_image"]["tmp_name"], $targetFilePath)) {
                         $stmt1 = $pdo->prepare("INSERT INTO machine_types (serial_number, capacity, price_per_use, washing_time) VALUES (?, ?, ?, ?)");
                         $stmt1->execute([
@@ -170,21 +170,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_POST['price_per_use'],
                             $_POST['washing_time']
                         ]);
-                        
+
                         $stmt2 = $pdo->prepare("INSERT INTO washing_machines (machine_name, serial_number, machine_images, status) VALUES (?, ?, ?, 'Available')");
                         $stmt2->execute([
                             $_POST['machine_name'],
                             $_POST['serial_number'],
                             $targetFilePath
                         ]);
-                        
+
                         $pdo->commit();
                         echo json_encode(['success' => true]);
                     } else {
                         throw new Exception('Failed to upload image');
                     }
                     exit;
-                    
+
                 default:
                     echo json_encode(['success' => false, 'error' => 'Unknown action: ' . $_POST['action']]);
                     exit;
@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (isset($_GET['get_machine']) && $isAdmin) {
     try {
         $stmt = $pdo->prepare("
-            SELECT 
+            SELECT
                 w.machine_name,
                 w.serial_number,
                 w.machine_images,
@@ -219,7 +219,7 @@ if (isset($_GET['get_machine']) && $isAdmin) {
         ");
         $stmt->execute([$_GET['get_machine']]);
         $machine = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         header('Content-Type: application/json');
         if ($machine) {
             echo json_encode($machine);
@@ -236,16 +236,16 @@ if (isset($_GET['get_machine']) && $isAdmin) {
 
 
 try {
-    
+
     $debugStmt = $pdo->prepare("SELECT DISTINCT status, HEX(status) as status_hex FROM washing_machines");
     $debugStmt->execute();
     $allStatuses = $debugStmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    
+
+
     if ($isAdmin) {
-        
-        $stmt = $pdo->prepare("SELECT 
-            w.*, 
+
+        $stmt = $pdo->prepare("SELECT
+            w.*,
             m.capacity,
             m.price_per_use,
             m.washing_time,
@@ -258,9 +258,9 @@ try {
         ORDER BY w.status = 'Available' DESC, w.machine_name ASC");
         $stmt->execute();
     } else {
-        
-        $stmt = $pdo->prepare("SELECT 
-            w.*, 
+
+        $stmt = $pdo->prepare("SELECT
+            w.*,
             m.capacity,
             m.price_per_use,
             m.washing_time,
@@ -281,22 +281,22 @@ try {
 
 if ($isAdmin) {
     try {
-        $revenueStmt = $pdo->prepare("SELECT SUM(m.price_per_use) as total_revenue 
+        $revenueStmt = $pdo->prepare("SELECT SUM(m.price_per_use) as total_revenue
             FROM bookings b
             JOIN washing_machines w ON b.machine_name = w.machine_name
             JOIN machine_types m ON w.serial_number = m.serial_number
-            WHERE b.usage_status = 'เสร้จสิ้น'");
+            WHERE b.usage_status = 'Completed'");
         $revenueStmt->execute();
         $revenue = $revenueStmt->fetch(PDO::FETCH_ASSOC);
 
-        $userStmt = $pdo->prepare("SELECT COUNT(*) as total_users 
-            FROM users 
+        $userStmt = $pdo->prepare("SELECT COUNT(*) as total_users
+            FROM users
             WHERE username != 'admin@jamoon'");
         $userStmt->execute();
         $userCount = $userStmt->fetch(PDO::FETCH_ASSOC);
 
-        $todayBookings = $pdo->prepare("SELECT COUNT(*) as today_bookings 
-            FROM bookings 
+        $todayBookings = $pdo->prepare("SELECT COUNT(*) as today_bookings
+            FROM bookings
             WHERE DATE(booking_date) = CURDATE()");
         $todayBookings->execute();
         $bookingCount = $todayBookings->fetch(PDO::FETCH_ASSOC);
@@ -319,9 +319,9 @@ $stmt = $pdo->prepare(
     "UPDATE bookings b
     JOIN washing_machines w ON b.machine_name = w.machine_name
     SET b.usage_status = CASE
-            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30 
+            WHEN b.usage_status = 'Waiting' AND TIMESTAMPDIFF(MINUTE, b.booking_date, NOW()) > 30
             THEN 'Incomplete'
-            WHEN b.usage_status = 'In progress' AND b.end_time < NOW() 
+            WHEN b.usage_status = 'In progress' AND b.end_time < NOW()
             THEN 'Completed'
         END,
         w.status = 'Available'
@@ -345,7 +345,7 @@ $stmt->execute();
     <link rel="stylesheet" href="style1.css">
     <style>
         <?php if (!$isAdmin): ?>
-        
+
         .smart-search-section {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 40px 24px;
@@ -372,7 +372,7 @@ $stmt->execute();
             margin: 0;
         }
 
-        
+
         .quick-questions {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -421,7 +421,7 @@ $stmt->execute();
             opacity: 0.8;
         }
 
-        
+
         .smart-search-input {
             position: relative;
             max-width: 600px;
@@ -494,7 +494,7 @@ $stmt->execute();
             font-size: 20px;
         }
 
-        
+
         .smart-suggestions {
             display: none;
             margin-top: 16px;
@@ -549,7 +549,7 @@ $stmt->execute();
             color: #667eea;
         }
 
-        
+
         .recommendation-banner {
             display: none;
             background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -616,7 +616,7 @@ $stmt->execute();
             opacity: 1;
         }
 
-        
+
         .filter-section {
             display: flex;
             gap: 12px;
@@ -668,7 +668,7 @@ $stmt->execute();
             background: rgba(255,255,255,0.3);
         }
 
-        
+
         .results-header {
             display: flex;
             justify-content: space-between;
@@ -711,7 +711,7 @@ $stmt->execute();
             border-color: #667eea;
         }
 
-        
+
         .machine-card.recommended {
             border: 3px solid #10b981;
             position: relative;
@@ -732,7 +732,7 @@ $stmt->execute();
             box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
         }
 
-        
+
         .empty-state {
             display: none;
             text-align: center;
@@ -781,7 +781,7 @@ $stmt->execute();
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
         }
 
-        
+
         @media (max-width: 768px) {
             .smart-search-section {
                 padding: 24px 16px;
@@ -839,7 +839,7 @@ $stmt->execute();
         }
         <?php endif; ?>
 
-        
+
         <?php if ($isAdmin): ?>
         .admin-dashboard {
             padding: 20px;
@@ -932,7 +932,7 @@ $stmt->execute();
             font-size: 14px;
         }
 
-        
+
         .modal {
             display: none;
             position: fixed;
@@ -1050,14 +1050,14 @@ $stmt->execute();
             border-radius: 8px;
             text-align: center;
         }
-        
+
         .timer-label {
             font-size: 12px;
             color: #666;
             display: block;
             margin-bottom: 4px;
         }
-        
+
         .timer-value {
             font-size: 16px;
             font-weight: bold;
@@ -1138,13 +1138,13 @@ $stmt->execute();
 
     <div class="dashboard-container">
         <?php if ($isAdmin): ?>
-        
+
         <div class="admin-dashboard">
-            
+
             <div class="stats-section">
                 <div class="stat-card">
                     <h3>Total Revenue</h3>
-                    <div class="value"><?php echo number_format($revenue['total_revenue']); ?> ฿</div>
+                    <div class="value"><?php echo number_format($revenue['total_revenue']); ?> THB</div>
                 </div>
                 <div class="stat-card">
                     <h3>Total Users</h3>
@@ -1156,7 +1156,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            
+
             <div class="machine-management">
                 <div class="section-header">
                     <h2>Machine Management</h2>
@@ -1164,7 +1164,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            
+
             <div class="machines-grid">
                 <?php foreach ($machines as $machine): ?>
                     <div class="machine-card" data-machine="<?php echo $machine['machine_name']; ?>" data-status="<?php echo $machine['status']; ?>">
@@ -1176,10 +1176,10 @@ $stmt->execute();
                         <div class="machine-info">
                             <p>Serial: <?php echo $machine['serial_number']; ?></p>
                             <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                            <p>Price: <?php echo $machine['price_per_use']; ?> ฿</p>
+                            <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
                             <p>Time: <?php echo $machine['washing_time']; ?> min</p>
                     </div>
-                    
+
                     <div class="admin-controls">
                         <button onclick="editMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button edit-btn">Edit</button>
                         <button onclick="showStatusChangeModal('<?php echo addslashes($machine['machine_name']); ?>', '<?php echo $machine['status']; ?>')" class="admin-button status-btn">Change Status</button>
@@ -1190,7 +1190,7 @@ $stmt->execute();
                 <?php endforeach; ?>
             </div>
 
-            
+
             <div id="statusChangeModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeStatusChangeModal()">×</span>
@@ -1210,13 +1210,13 @@ $stmt->execute();
                     </div>
                 </div>
             </div>
-            
-            
+
+
             <div id="addMachineModal" class="modal">
                 <div class="modal-content">
                     <span class="close" onclick="closeAddMachineModal()">×</span>
                     <h2>Add New Machine</h2>
-                    
+
                     <form id="addMachineForm" method="POST" action="dashboard.php" enctype="multipart/form-data">
                         <div class="form-group">
                             <label for="machine_name">Machine Name</label>
@@ -1268,17 +1268,17 @@ $stmt->execute();
         </div>
 
         <?php else: ?>
-        
+
         <div class="user-dashboard">
-            
-            
+
+
             <div class="smart-search-section">
                 <div class="search-wizard-header">
                     <h2>🧺 Find Your Perfect Washing Machine</h2>
                     <p>Tell us what you need, and we'll find the best match for you</p>
                 </div>
 
-                
+
                 <div class="quick-questions">
                     <div class="question-card" onclick="selectQuestion('weight')">
                         <i class="material-icons">scale</i>
@@ -1288,7 +1288,7 @@ $stmt->execute();
                     <div class="question-card" onclick="selectQuestion('budget')">
                         <i class="material-icons">payments</i>
                         <h4>By Budget</h4>
-                        <p>I want to spend X baht</p>
+                        <p>I want to spend X THB</p>
                     </div>
                     <div class="question-card" onclick="selectQuestion('time')">
                         <i class="material-icons">schedule</i>
@@ -1302,17 +1302,17 @@ $stmt->execute();
                     </div>
                 </div>
 
-                
+
                 <div class="smart-search-input">
                     <div class="search-input-container">
                         <div class="search-mode-indicator" id="searchMode">
                             <i class="material-icons">search</i>
                             <span>Search anything</span>
                         </div>
-                        <input 
-                            type="text" 
-                            id="smartSearch" 
-                            placeholder="Try '7 kg clothes' or '50 baht' or 'quick wash'..."
+                        <input
+                            type="text"
+                            id="smartSearch"
+                            placeholder="Try '7 kg clothes' or '50 THB' or 'quick wash'..."
                             autocomplete="off"
                         >
                         <button class="search-btn" onclick="performSmartSearch()">
@@ -1321,13 +1321,13 @@ $stmt->execute();
                         </button>
                     </div>
 
-                    
+
                     <div class="smart-suggestions" id="suggestions">
                         <div class="suggestion-title">💡 Try these popular searches:</div>
                         <div class="suggestion-chips">
                             <span class="suggestion-chip" onclick="applySuggestion('5 kg')">5 kg clothes</span>
                             <span class="suggestion-chip" onclick="applySuggestion('10 kg')">10 kg clothes</span>
-                            <span class="suggestion-chip" onclick="applySuggestion('under 50')">Under 50 ฿</span>
+                            <span class="suggestion-chip" onclick="applySuggestion('under 50')">Under 50 THB</span>
                             <span class="suggestion-chip" onclick="applySuggestion('quick')">Quick wash</span>
                             <span class="suggestion-chip" onclick="applySuggestion('available now')">Available now</span>
                         </div>
@@ -1335,7 +1335,7 @@ $stmt->execute();
                 </div>
             </div>
 
-            
+
             <div class="recommendation-banner" id="recommendationBanner">
                 <i class="material-icons">lightbulb</i>
                 <div class="recommendation-content">
@@ -1346,7 +1346,7 @@ $stmt->execute();
                 <i class="material-icons close-recommendation" onclick="closeRecommendation()">close</i>
             </div>
 
-            
+
             <div class="filter-section">
                 <button class="filter-button active" data-filter="all" onclick="filterMachines('all')">
                     <i class="material-icons">apps</i>
@@ -1365,7 +1365,7 @@ $stmt->execute();
                 </button>
             </div>
 
-            
+
             <div class="results-header">
                 <div class="results-count">
                     Showing <strong id="resultsCount"><?php echo count($machines); ?></strong> machines
@@ -1383,11 +1383,11 @@ $stmt->execute();
                 </div>
             </div>
 
-            
+
             <div class="machines-grid" id="machinesGrid">
                 <?php foreach ($machines as $machine): ?>
-                <div class="machine-card" 
-                     data-status="<?php echo $machine['status']; ?>" 
+                <div class="machine-card"
+                     data-status="<?php echo $machine['status']; ?>"
                      data-capacity="<?php echo $machine['capacity']; ?>"
                      data-price="<?php echo $machine['price_per_use']; ?>"
                      data-time="<?php echo $machine['washing_time']; ?>"
@@ -1402,7 +1402,7 @@ $stmt->execute();
                             <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
                         </div>
                         <script>
-                            
+
                             document.addEventListener('DOMContentLoaded', function() {
                                 <?php if ($machine['status'] === 'In progress' && !empty($machine['end_time'])): ?>
                                     updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
@@ -1415,14 +1415,14 @@ $stmt->execute();
                         <img src="<?php echo $machine['machine_images']; ?>" alt="<?php echo $machine['machine_name']; ?>" class="machine-image">
                         <h3><?php echo $machine['machine_name']; ?></h3>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">scale</i> Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                        <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> ฿</p>
+                        <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> THB</p>
                         <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">schedule</i> Time: <?php echo $machine['washing_time']; ?> min</p>
-                        
+
                         <?php if ($machine['status'] === 'Available'): ?>
                             <button class="booking-button">Book Now</button>
                         <?php else: ?>
                             <button class="booking-button" disabled>
-                                <?php 
+                                <?php
                                 switch($machine['status']) {
                                     case 'In progress':
                                         echo 'In Use';
@@ -1451,7 +1451,7 @@ $stmt->execute();
                 <?php endforeach; ?>
             </div>
 
-            
+
             <div class="empty-state" id="emptyState">
                 <i class="material-icons">search_off</i>
                 <h3>No machines found</h3>
@@ -1465,7 +1465,7 @@ $stmt->execute();
 
     <script>
         <?php if ($isAdmin): ?>
-        
+
         function editMachine(machineName) {
             fetch(`dashboard.php?get_machine=${encodeURIComponent(machineName)}`, {
                 headers: {
@@ -1477,11 +1477,11 @@ $stmt->execute();
                 if (machine.error) {
                     throw new Error(machine.error);
                 }
-                
+
                 const form = document.getElementById('addMachineForm');
                 form.setAttribute('enctype', 'multipart/form-data');
                 form.setAttribute('method', 'POST');
-                
+
                 form.innerHTML = `
                     <div class="form-group">
                         <label for="machine_name">Machine Name</label>
@@ -1529,16 +1529,16 @@ $stmt->execute();
                         <button type="submit" class="submit-btn">Save Changes</button>
                     </div>
                 `;
-                
+
                 document.querySelector('#addMachineModal h2').textContent = 'Edit Machine';
                 document.getElementById('addMachineModal').style.display = 'block';
-                
+
                 initializeFileUpload();
-                
+
                 form.onsubmit = function(e) {
                     e.preventDefault();
                     const formData = new FormData(this);
-                    
+
                     fetch('dashboard.php', {
                         method: 'POST',
                         body: formData
@@ -1593,14 +1593,14 @@ $stmt->execute();
 
         document.addEventListener('DOMContentLoaded', function() {
             const addMachineForm = document.getElementById('addMachineForm');
-            
+
             if (addMachineForm) {
                 addMachineForm.addEventListener('submit', function(e) {
                     e.preventDefault();
-                    
+
                     const formData = new FormData(this);
                     formData.append('action', 'add_machine');
-                    
+
                     fetch('dashboard.php', {
                         method: 'POST',
                         body: formData
@@ -1625,27 +1625,27 @@ $stmt->execute();
 
         function showStatusChangeModal(machineName, currentStatus) {
             document.getElementById('currentMachineName').value = machineName;
-            
-            
+
+
             const statusSelect = document.getElementById('statusSelect');
             statusSelect.value = currentStatus;
-            
+
             document.getElementById('statusChangeModal').style.display = 'block';
         }
-        
+
         function closeStatusChangeModal() {
             document.getElementById('statusChangeModal').style.display = 'none';
         }
-        
+
         function confirmStatusChange() {
             const machineName = document.getElementById('currentMachineName').value;
             const newStatus = document.getElementById('statusSelect').value;
-            
+
             const formData = new FormData();
             formData.append('action', 'toggle_status');
             formData.append('machine_name', machineName);
             formData.append('new_status', newStatus);
-            
+
             fetch('dashboard.php', {
                 method: 'POST',
                 body: formData
@@ -1657,11 +1657,11 @@ $stmt->execute();
                 }
             });
         }
-        
-        
+
+
         function toggleMachineStatus(machineName) {
-            
-            showStatusChangeModal(machineName, ''); 
+
+            showStatusChangeModal(machineName, '');
         }
 
         function deleteMachine(machineName) {
@@ -1712,14 +1712,14 @@ $stmt->execute();
         }
 
         <?php else: ?>
-        
+
         let currentSearchMode = 'all';
         let currentFilter = 'all';
         let lastSearchType = null;
 
         document.addEventListener('DOMContentLoaded', function() {
             updateResultsCount();
-            
+
             document.getElementById('smartSearch').addEventListener('focus', function() {
                 document.getElementById('suggestions').classList.add('active');
             });
@@ -1742,20 +1742,20 @@ $stmt->execute();
             document.querySelectorAll('.question-card').forEach(card => {
                 card.classList.remove('active');
             });
-            
+
             event.target.closest('.question-card').classList.add('active');
-            
+
             currentSearchMode = type;
             const searchInput = document.getElementById('smartSearch');
             const modeIndicator = document.getElementById('searchMode');
-            
+
             switch(type) {
                 case 'weight':
                     searchInput.placeholder = 'Enter weight in kg (e.g., 7 kg or just 7)';
                     modeIndicator.innerHTML = '<i class="material-icons">scale</i><span>By Weight</span>';
                     break;
                 case 'budget':
-                    searchInput.placeholder = 'Enter your budget (e.g., 50 baht or just 50)';
+                    searchInput.placeholder = 'Enter your budget (e.g., 50 THB or just 50)';
                     modeIndicator.innerHTML = '<i class="material-icons">payments</i><span>By Budget</span>';
                     break;
                 case 'time':
@@ -1767,18 +1767,18 @@ $stmt->execute();
                     modeIndicator.innerHTML = '<i class="material-icons">check_circle</i><span>Available Now</span>';
                     currentFilter = 'Available';
                     filterMachines('Available');
-                    
+
                     const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                     if (availableCount > 0) {
                         showRecommendation(
-                            'Available Machines', 
+                            'Available Machines',
                             'These machines are free and ready for immediate use. Book now to secure your spot!',
                             availableCount
                         );
                     }
                     return;
             }
-            
+
             searchInput.focus();
         }
 
@@ -1789,7 +1789,7 @@ $stmt->execute();
 
         function performSmartSearch() {
             const input = document.getElementById('smartSearch').value.toLowerCase().trim();
-            
+
             if (!input) {
                 resetSearch();
                 return;
@@ -1842,7 +1842,7 @@ $stmt->execute();
                             if (capacity <= number * 1.5) isRecommended = true;
                         }
                         lastSearchType = 'weight';
-                    } else if (input.includes('baht') || input.includes('฿') || input.includes('budget') || input.includes('under')) {
+                    } else if (input.includes('baht') || input.includes('THB') || input.includes('budget') || input.includes('under')) {
                         if (number && price <= number) {
                             shouldShow = true;
                             if (price >= number * 0.7) isRecommended = true;
@@ -1862,8 +1862,8 @@ $stmt->execute();
                         isRecommended = shouldShow;
                         lastSearchType = 'available';
                     } else {
-                        shouldShow = name.includes(input) || 
-                                   capacity.toString().includes(input) || 
+                        shouldShow = name.includes(input) ||
+                                   capacity.toString().includes(input) ||
                                    price.toString().includes(input);
                     }
                 }
@@ -1883,10 +1883,10 @@ $stmt->execute();
             });
 
             updateResultsCount();
-            
+
             const emptyState = document.getElementById('emptyState');
             const grid = document.getElementById('machinesGrid');
-            
+
             if (visibleCount === 0) {
                 grid.style.display = 'none';
                 emptyState.classList.add('active');
@@ -1898,19 +1898,19 @@ $stmt->execute();
             if (recommendedMachines.length > 0) {
                 let recommendText = '';
                 let recommendTitle = '';
-                
+
                 switch(lastSearchType) {
                     case 'weight':
                         recommendTitle = `Perfect for ${number} kg!`;
                         recommendText = `These machines have enough capacity for your ${number} kg of clothes. We recommend machines closest to your needs for best efficiency.`;
                         break;
                     case 'budget':
-                        recommendTitle = `Best Value within ${number} ฿`;
-                        recommendText = `These machines fit your ${number} ฿ budget and offer the best value for money.`;
+                        recommendTitle = `Best Value within ${number} THB`;
+                        recommendText = `These machines fit your ${number} THB budget and offer the best value for money.`;
                         break;
                     case 'time':
                         recommendTitle = number ? `Done in ${number} minutes or less` : `Fastest Machines`;
-                        recommendText = number ? 
+                        recommendText = number ?
                             `These machines will complete your wash within ${number} minutes.` :
                             `These are our fastest washing machines for when you're in a hurry.`;
                         break;
@@ -1922,7 +1922,7 @@ $stmt->execute();
                         recommendTitle = `Best Matches Found`;
                         recommendText = `Based on your search, these machines are the best fit for your needs.`;
                 }
-                
+
                 showRecommendation(recommendTitle, recommendText, recommendedMachines.length);
             } else if (visibleCount > 0) {
                 let infoText = '';
@@ -1931,7 +1931,7 @@ $stmt->execute();
                         infoText = `Showing all machines that can handle ${number} kg or more.`;
                         break;
                     case 'budget':
-                        infoText = `Showing all machines within your ${number} ฿ budget.`;
+                        infoText = `Showing all machines within your ${number} THB budget.`;
                         break;
                     case 'time':
                         infoText = `Showing all machines that complete washing in ${number} minutes or less.`;
@@ -1947,17 +1947,17 @@ $stmt->execute();
             const banner = document.getElementById('recommendationBanner');
             document.getElementById('recommendationTitle').textContent = title;
             document.getElementById('recommendationText').textContent = text;
-            
+
             if (count > 0) {
-                document.getElementById('recommendedCount').textContent = 
+                document.getElementById('recommendedCount').textContent =
                     count === 1 ? '1 machine recommended' : `${count} machines recommended`;
                 document.getElementById('recommendedCount').style.display = 'inline-block';
             } else {
                 document.getElementById('recommendedCount').style.display = 'none';
             }
-            
+
             banner.classList.add('active');
-            
+
             setTimeout(() => {
                 banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }, 300);
@@ -1969,7 +1969,7 @@ $stmt->execute();
 
         function filterMachines(status) {
             currentFilter = status;
-            
+
             document.querySelectorAll('.filter-button').forEach(btn => {
                 btn.classList.remove('active');
             });
@@ -1980,12 +1980,12 @@ $stmt->execute();
 
             cards.forEach(card => {
                 const cardStatus = card.dataset.status;
-                
+
                 if (status === 'all') {
                     card.style.display = 'block';
                     visibleCount++;
                 } else if (status === 'in-use') {
-                    
+
                     if (cardStatus === 'In progress' || cardStatus === 'Waiting') {
                         card.style.display = 'block';
                         visibleCount++;
@@ -1993,7 +1993,7 @@ $stmt->execute();
                         card.style.display = 'none';
                     }
                 } else {
-                    
+
                     if (cardStatus === status) {
                         card.style.display = 'block';
                         visibleCount++;
@@ -2004,10 +2004,10 @@ $stmt->execute();
             });
 
             updateResultsCount();
-            
+
             const emptyState = document.getElementById('emptyState');
             const grid = document.getElementById('machinesGrid');
-            
+
             if (visibleCount === 0) {
                 grid.style.display = 'none';
                 emptyState.classList.add('active');
@@ -2020,7 +2020,7 @@ $stmt->execute();
                 const availableCount = document.querySelectorAll('[data-status="Available"]').length;
                 if (availableCount > 0) {
                     showRecommendation(
-                        'Available Machines', 
+                        'Available Machines',
                         'These machines are free and ready for immediate use. Book now to secure your spot!',
                         availableCount
                     );
@@ -2033,13 +2033,13 @@ $stmt->execute();
         function updateResultsCount() {
             const cards = document.querySelectorAll('.machine-card');
             let visibleCount = 0;
-            
+
             cards.forEach(card => {
                 if (window.getComputedStyle(card).display !== 'none') {
                     visibleCount++;
                 }
             });
-            
+
             document.getElementById('resultsCount').textContent = visibleCount;
         }
 
@@ -2047,7 +2047,7 @@ $stmt->execute();
             const sortValue = document.getElementById('sortSelect').value;
             const grid = document.getElementById('machinesGrid');
             const cards = Array.from(document.querySelectorAll('.machine-card'));
-            
+
             cards.sort((a, b) => {
                 const aCapacity = parseFloat(a.dataset.capacity);
                 const bCapacity = parseFloat(b.dataset.capacity);
@@ -2057,19 +2057,19 @@ $stmt->execute();
                 const bTime = parseFloat(b.dataset.time);
                 const aStatus = a.dataset.status;
                 const bStatus = b.dataset.status;
-                
+
                 if (sortValue === 'default') {
                     if (aStatus === 'Available' && bStatus !== 'Available') return -1;
                     if (aStatus !== 'Available' && bStatus === 'Available') return 1;
-                    
+
                     const aRecommended = a.classList.contains('recommended');
                     const bRecommended = b.classList.contains('recommended');
                     if (aRecommended && !bRecommended) return -1;
                     if (!aRecommended && bRecommended) return 1;
-                    
+
                     return aCapacity - bCapacity;
                 }
-                
+
                 switch(sortValue) {
                     case 'capacity-low':
                         return aCapacity - bCapacity;
@@ -2085,126 +2085,126 @@ $stmt->execute();
                         return 0;
                 }
             });
-            
+
             cards.forEach(card => grid.appendChild(card));
         }
 
         function resetSearch() {
             document.getElementById('smartSearch').value = '';
-            
+
             document.querySelectorAll('.question-card').forEach(card => {
                 card.classList.remove('active');
             });
-            
+
             currentSearchMode = 'all';
             currentFilter = 'all';
-            
-            document.getElementById('searchMode').innerHTML = 
+
+            document.getElementById('searchMode').innerHTML =
                 '<i class="material-icons">search</i><span>Search anything</span>';
-            
+
             document.querySelectorAll('.filter-button').forEach(btn => {
                 btn.classList.remove('active');
             });
             document.querySelector('[data-filter="all"]').classList.add('active');
-            
+
             document.querySelectorAll('.machine-card').forEach(card => {
                 card.style.display = 'block';
                 card.classList.remove('recommended');
             });
-            
+
             closeRecommendation();
-            
+
             document.getElementById('emptyState').classList.remove('active');
             document.getElementById('machinesGrid').style.display = 'grid';
-            
+
             updateResultsCount();
-            
+
             document.getElementById('sortSelect').value = 'default';
             sortMachines();
         }
-        
+
         function updateMachineTimer(machineName, endTime) {
             if (!endTime) return;
-            
+
             const timerId = 'timer_' + machineName.replace(/[^a-zA-Z0-9]/g, '_') + '_remaining';
             const timerElement = document.getElementById(timerId);
-            
+
             if (!timerElement) return;
-            
+
             function updateTimer() {
                 const now = new Date().getTime();
                 const distance = endTime - now;
-                
+
                 if (distance > 0) {
                     const minutes = Math.floor(distance / (1000 * 60));
                     const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-                    
+
                     const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-                    
+
                     if (timerElement.textContent !== timeString) {
                         timerElement.textContent = timeString;
                     }
                 } else {
-                    
+
                     if (timerElement.textContent !== '00:00') {
                         timerElement.textContent = '00:00';
                     }
-                    
-                    
+
+
                     setTimeout(() => location.reload(), 2000);
                 }
             }
-            
-            
+
+
             updateTimer();
-            
-            
+
+
             setInterval(updateTimer, 1000);
         }
-        
-        
+
+
         function updateReservationTimer(machineName, startTime) {
             if (!startTime) return;
-            
+
             const timerId = 'timer_' + machineName.replace(/[^a-zA-Z0-9]/g, '_') + '_remaining';
             const timerElement = document.getElementById(timerId);
-            
+
             if (!timerElement) return;
-            
+
             function updateTimer() {
                 const now = new Date().getTime();
                 const distance = startTime - now;
-                
+
                 if (distance > 0) {
                     const minutes = Math.floor(distance / (1000 * 60));
                     const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-                    
+
                     const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-                    
+
                     if (timerElement.textContent !== timeString) {
                         timerElement.textContent = timeString;
                     }
                 } else {
-                    
+
                     if (timerElement.textContent !== '00:00') {
                         timerElement.textContent = '00:00';
                     }
-                    
-                    
+
+
                     setTimeout(() => location.reload(), 2000);
                 }
             }
-            
-            
+
+
             updateTimer();
-            
-            
+
+
             setInterval(updateTimer, 1000);
         }
 
         <?php endif; ?>
 
-        
+
         window.onclick = function(event) {
             if (event.target.classList.contains('modal')) {
                 event.target.style.display = 'none';

@@ -20,11 +20,11 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
             echo json_encode(['success' => false, 'error' => 'Machine name required']);
             exit;
         }
-        
-        
+
+
         $stmt = $pdo->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
         $stmt->execute([$machineName]);
-        
+
         echo json_encode(['success' => true, 'message' => 'Machine deleted successfully']);
         exit;
     } catch (Exception $e) {
@@ -37,9 +37,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'delete_machine') {
 if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     $timeFilter = $_POST['timeFilter'] ?? 'all';
     $userFilter = $_POST['userFilter'] ?? 'all';
-    
+
     $whereConditions = ["w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL"];
-    
+
     switch ($timeFilter) {
         case 'today':
             $whereConditions[] = "DATE(b.booking_date) = CURDATE()";
@@ -57,15 +57,15 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
             $whereConditions[] = "YEAR(b.booking_date) = YEAR(CURDATE())";
             break;
     }
-    
+
     if ($userFilter !== 'all') {
         $whereConditions[] = "b.username = " . $pdo->quote($userFilter);
     }
-    
+
     $whereClause = "WHERE " . implode(" AND ", $whereConditions);
-    
+
     $query = "
-        SELECT 
+        SELECT
             DATE(b.booking_date) as date,
             GROUP_CONCAT(DISTINCT w.machine_name ORDER BY w.machine_name) as machines_used,
             COUNT(DISTINCT b.booking_reference) as usage_count,
@@ -78,36 +78,36 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
         GROUP BY DATE(b.booking_date), b.username
         ORDER BY date DESC
     ";
-    
+
     $result = $pdo->query($query)->fetchAll(PDO::FETCH_ASSOC);
-    
+
     $chartData = [];
     $dates = [];
-    
+
     if ($userFilter === 'all') {
         $userBookings = [];
         $userRevenue = [];
-        
+
         foreach ($result as $row) {
             $date = $row['date'];
             $username = $row['username'];
-            
+
             if (!in_array($date, $dates)) {
                 $dates[] = $date;
             }
-            
+
             if (!isset($userBookings[$username])) {
                 $userBookings[$username] = [];
                 $userRevenue[$username] = [];
             }
-            
+
             $userBookings[$username][$date] = ($userBookings[$username][$date] ?? 0) + $row['usage_count'];
             $userRevenue[$username][$date] = ($userRevenue[$username][$date] ?? 0) + $row['revenue'];
         }
-        
-        
+
+
         sort($dates);
-        
+
         foreach ($userBookings as $username => $bookings) {
             foreach ($dates as $date) {
                 if (!isset($userBookings[$username][$date])) {
@@ -118,7 +118,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
                 }
             }
         }
-        
+
         $chartData = [
             'dates' => array_values($dates),
             'userBookings' => $userBookings,
@@ -127,26 +127,26 @@ if (isset($_POST['action']) && $_POST['action'] === 'get_filtered_data') {
     } else {
         $bookings = [];
         $revenue = [];
-        
+
         foreach ($result as $row) {
             $dates[] = $row['date'];
             $bookings[] = $row['usage_count'];
             $revenue[] = $row['revenue'];
         }
-        
-        
+
+
         $dateBookingsPairs = array_combine($dates, $bookings);
         $dateRevenuesPairs = array_combine($dates, $revenue);
         ksort($dateBookingsPairs);
         ksort($dateRevenuesPairs);
-        
+
         $chartData = [
             'dates' => array_keys($dateBookingsPairs),
             'bookings' => array_values($dateBookingsPairs),
             'revenue' => array_values($dateRevenuesPairs)
         ];
     }
-    
+
     header('Content-Type: application/json');
     echo json_encode($chartData);
     exit;
@@ -299,10 +299,10 @@ $stmt->execute();
                     <h3><?php echo $machine['machine_name']; ?></h3>
                     <div class="card-details">
                         <p><span>Capacity</span> <strong><?php echo $machine['capacity']; ?> kg</strong></p>
-                        <p><span>Price</span> <strong>฿<?php echo $machine['price_per_use']; ?></strong></p>
+                        <p><span>Price</span> <strong>THB <?php echo $machine['price_per_use']; ?></strong></p>
                         <p><span>Washing Time</span> <strong><?php echo $machine['washing_time']; ?> min</strong></p>
                         <p><span>Total Bookings</span> <strong><?php echo $machine['total_bookings']; ?></strong></p>
-                        <p><span>Revenue</span> <strong>฿<?php echo number_format($machine['total_revenue']); ?></strong></p>
+                        <p><span>Revenue</span> <strong>THB <?php echo number_format($machine['total_revenue']); ?></strong></p>
                         <p><span>Today's Usage</span> <strong><?php echo $machine['today_usage']; ?></strong></p>
                     </div>
                     <div class="card-actions">
@@ -342,7 +342,7 @@ $stmt->execute();
                             <td><?php echo $userStat['username']; ?></td>
                             <td><?php echo date('Y-m-d', strtotime($userStat['created_at'])); ?></td>
                             <td><?php echo $userStat['total_bookings']; ?></td>
-                            <td>฿<?php echo number_format($userStat['total_spent']); ?></td>
+                            <td>THB <?php echo number_format($userStat['total_spent']); ?></td>
                             <td><?php echo $userStat['favorite_machine']; ?></td>
                             <td><?php echo $userStat['last_booking_date'] ? date('Y-m-d', strtotime($userStat['last_booking_date'])) : 'Never'; ?></td>
                         </tr>
@@ -364,7 +364,7 @@ $stmt->execute();
                 </div>
                 <div class="summary-card">
                     <h3>Total Revenue</h3>
-                    <p>฿<?php echo number_format($overallStats['total_revenue']); ?></p>
+                    <p>THB <?php echo number_format($overallStats['total_revenue']); ?></p>
                 </div>
                 <div class="summary-card">
                     <h3>Total Bookings</h3>
@@ -375,7 +375,7 @@ $stmt->execute();
                     <p><?php echo $overallStats['today_bookings']; ?></p>
                 </div>
             </div>
-            
+
             <div class="report-filters">
                 <div class="filter-group">
                     <label for="timeFilter">Time Period:</label>
@@ -400,7 +400,7 @@ $stmt->execute();
                 <button id="applyFilters" class="apply-filters-btn">Apply Filters</button>
                 <button id="resetFilters" class="reset-filters-btn">Reset</button>
             </div>
-            
+
             <div class="detailed-reports">
                 <div class="chart-row">
                     <div class="chart-container">
@@ -409,12 +409,12 @@ $stmt->execute();
                         <canvas id="bookingChart"></canvas>
                     </div>
                     <div class="chart-container">
-                        <h3>Daily Revenue (฿)</h3>
+                        <h3>Daily Revenue (THB)</h3>
                         <div id="revenueChartLoader" class="chart-loader" style="display:none;">Loading...</div>
                         <canvas id="dailyRevenueChart"></canvas>
                     </div>
                 </div>
-                
+
                 <div class="monthly-summary">
                     <h3>Monthly Summary</h3>
                     <table>
@@ -426,7 +426,7 @@ $stmt->execute();
                             </tr>
                         </thead>
                         <tbody>
-                            <?php 
+                            <?php
                             $monthSummary = [];
                             foreach ($monthlyRevenue as $revenue) {
                                 if (!isset($monthSummary[$revenue['month']])) {
@@ -439,7 +439,7 @@ $stmt->execute();
                             <tr>
                                 <td><?php echo $month; ?></td>
                                 <td><?php echo $stats['total_uses']; ?></td>
-                                <td>฿<?php echo number_format($stats['revenue']); ?></td>
+                                <td>THB <?php echo number_format($stats['revenue']); ?></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -467,7 +467,7 @@ $stmt->execute();
                                         <td><?php echo $stat['date']; ?></td>
                                         <td><?php echo $stat['machines_used']; ?></td>
                                         <td><?php echo $stat['usage_count']; ?></td>
-                                        <td>฿<?php echo number_format($stat['revenue']); ?></td>
+                                        <td>THB <?php echo number_format($stat['revenue']); ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -480,7 +480,7 @@ $stmt->execute();
     </div>
 
     <script>
-        
+
         window.adminData = {
             userStats: <?php echo json_encode($userStats); ?>,
             chartLabels: <?php echo json_encode($chartLabels); ?>,

@@ -55,33 +55,33 @@ function updateCharts(data) {
     latestChartData = data;
     const bookingCtx = document.getElementById('bookingChart').getContext('2d');
     const revenueCtx = document.getElementById('dailyRevenueChart').getContext('2d');
-    
+
     if (bookingChartInstance) bookingChartInstance.destroy();
     if (revenueChartInstance) revenueChartInstance.destroy();
-    
+
     const userFilter = document.getElementById('userFilter').value;
     const tickRotation = data.dates.length > 1 ? 45 : 0;
-    
+
     if (userFilter === 'all' && data.userBookings) {
-        
+
         const aggregatedBookings = [];
         const aggregatedRevenue = [];
-        
+
         data.dates.forEach(date => {
             let totalBookings = 0;
             let totalRevenue = 0;
-            
-            
+
+
             for (const [username, bookings] of Object.entries(data.userBookings)) {
                 totalBookings += bookings[date] || 0;
                 totalRevenue += data.userRevenue[username][date] || 0;
             }
-            
+
             aggregatedBookings.push(totalBookings);
             aggregatedRevenue.push(totalRevenue);
         });
-        
-        
+
+
         bookingChartInstance = new Chart(bookingCtx, {
             type: 'bar',
             data: {
@@ -167,14 +167,14 @@ function updateCharts(data) {
                 }
             }
         });
-        
-        
+
+
         revenueChartInstance = new Chart(revenueCtx, {
             type: 'line',
             data: {
                 labels: data.dates,
                 datasets: [{
-                    label: 'Revenue (฿)',
+                    label: 'Revenue (THB)',
                     data: aggregatedRevenue,
                     backgroundColor: withAlpha(chartTheme.success, 0.1),
                     borderColor: chartTheme.success,
@@ -217,7 +217,7 @@ function updateCharts(data) {
                         displayColors: false,
                         callbacks: {
                             label: function(context) {
-                                return 'Revenue: ฿' + context.parsed.y.toLocaleString();
+                                return 'Revenue: THB ' + context.parsed.y.toLocaleString();
                             }
                         }
                     }
@@ -227,7 +227,7 @@ function updateCharts(data) {
                         beginAtZero: true,
                         ticks: {
                             callback: function(value) {
-                                return '฿' + value.toLocaleString();
+                                return 'THB ' + value.toLocaleString();
                             },
                             font: { size: 11 },
                             color: chartTheme.soft,
@@ -261,10 +261,10 @@ function updateCharts(data) {
                 }
             }
         });
-        
+
     } else {
-        
-        
+
+
         bookingChartInstance = new Chart(bookingCtx, {
             type: 'bar',
             data: {
@@ -350,14 +350,14 @@ function updateCharts(data) {
                 }
             }
         });
-        
-        
+
+
         revenueChartInstance = new Chart(revenueCtx, {
             type: 'line',
             data: {
                 labels: data.dates,
                 datasets: [{
-                    label: 'Revenue (฿)',
+                    label: 'Revenue (THB)',
                     data: data.revenue,
                     backgroundColor: withAlpha(chartTheme.success, 0.1),
                     borderColor: chartTheme.success,
@@ -398,7 +398,7 @@ function updateCharts(data) {
                         displayColors: false,
                         callbacks: {
                             label: function(context) {
-                                return 'Revenue: ฿' + context.parsed.y.toLocaleString();
+                                return 'Revenue: THB ' + context.parsed.y.toLocaleString();
                             }
                         }
                     }
@@ -408,7 +408,7 @@ function updateCharts(data) {
                         beginAtZero: true,
                         ticks: {
                             callback: function(value) {
-                                return '฿' + value.toLocaleString();
+                                return 'THB ' + value.toLocaleString();
                             },
                             font: { size: 11 },
                             color: chartTheme.soft,
@@ -484,7 +484,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('userSearch').addEventListener('input', function() {
         const searchInput = this.value.toLowerCase().trim();
         const tableRows = document.querySelectorAll('.user-table tbody tr');
-        
+
         tableRows.forEach(row => {
             const rowText = Array.from(row.cells).map(cell => cell.textContent.toLowerCase()).join(' ');
             row.style.display = rowText.includes(searchInput) ? '' : 'none';
@@ -498,15 +498,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
         rows.sort((a, b) => {
             let aValue, bValue;
-            
+
             switch(sortValue) {
                 case 'bookings':
                     aValue = parseInt(a.children[2].textContent);
                     bValue = parseInt(b.children[2].textContent);
                     break;
                 case 'spent':
-                    aValue = parseInt(a.children[3].textContent.replace('฿', '').replace(',', ''));
-                    bValue = parseInt(b.children[3].textContent.replace('฿', '').replace(',', ''));
+                    aValue = parseInt(a.children[3].textContent.replace('THB', '').replace(',', ''));
+                    bValue = parseInt(b.children[3].textContent.replace('THB', '').replace(',', ''));
                     break;
                 case 'date':
                     aValue = new Date(a.children[1].textContent);
@@ -581,34 +581,34 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
-    
+
     document.getElementById('timeFilter').value = 'all';
     document.getElementById('userFilter').value = 'all';
-    
-    
+
+
     const initialData = {
         dates: window.adminData.chartLabels,
         bookings: window.adminData.bookingData,
         revenue: window.adminData.revenueData
     };
-    
-    
+
+
     if (initialData.dates && initialData.dates.length > 0) {
         updateCharts(initialData);
     }
-    
-    
+
+
     setTimeout(() => {
         document.getElementById('applyFilters').click();
     }, 300);
-    
+
     document.getElementById('applyFilters').addEventListener('click', function() {
         const timeFilter = document.getElementById('timeFilter').value;
         const userFilter = document.getElementById('userFilter').value;
-        
+
         document.getElementById('bookingChartLoader').style.display = 'block';
         document.getElementById('revenueChartLoader').style.display = 'block';
-        
+
         fetch('admin.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -626,7 +626,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('revenueChartLoader').style.display = 'none';
         });
     });
-    
+
     document.getElementById('resetFilters').addEventListener('click', function() {
         document.getElementById('timeFilter').value = 'all';
         document.getElementById('userFilter').value = 'all';
@@ -655,7 +655,7 @@ function deleteMachine(machineName) {
             console.log('Response data:', data);
             if (data.success) {
                 alert('Machine deleted successfully! It will be hidden from the UI.');
-                
+
                 setTimeout(() => {
                     location.reload();
                 }, 500);
