@@ -168,7 +168,7 @@
                             </label>
                             <div class="selected-file-name"></div>
                             <div class="image-preview">
-                                <img src="" alt="Preview">
+                                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Preview">
                             </div>
                         </div>
 
@@ -191,31 +191,39 @@
 
             <div class="smart-search-section">
                 <div class="search-wizard-header">
-                    <h1>Find your perfect washing machine</h1>
-                    <p>Tell us what you need and we'll find the best match.</p>
+                    <h1>Find a machine</h1>
+                    <p>Tell us what you need and we'll match you with the right washer.</p>
                 </div>
 
 
                 <div class="quick-questions">
                     <div class="question-card" role="button" tabindex="0" onclick="selectQuestion('weight', this)">
                         <i class="material-icons">scale</i>
-                        <h4>By weight</h4>
-                        <p>I have X kg of clothes</p>
+                        <div class="question-copy">
+                            <h4>By weight</h4>
+                            <p>I have X kg of clothes</p>
+                        </div>
                     </div>
                     <div class="question-card" role="button" tabindex="0" onclick="selectQuestion('budget', this)">
                         <i class="material-icons">payments</i>
-                        <h4>By budget</h4>
-                        <p>I want to spend X THB</p>
+                        <div class="question-copy">
+                            <h4>By budget</h4>
+                            <p>I want to spend X THB</p>
+                        </div>
                     </div>
                     <div class="question-card" role="button" tabindex="0" onclick="selectQuestion('time', this)">
                         <i class="material-icons">schedule</i>
-                        <h4>By time</h4>
-                        <p>I need it done in X mins</p>
+                        <div class="question-copy">
+                            <h4>By time</h4>
+                            <p>I need it done in X mins</p>
+                        </div>
                     </div>
                     <div class="question-card" role="button" tabindex="0" onclick="selectQuestion('available', this)">
                         <i class="material-icons">check_circle</i>
-                        <h4>Available now</h4>
-                        <p>Show me free machines</p>
+                        <div class="question-copy">
+                            <h4>Available now</h4>
+                            <p>Show me free machines</p>
+                        </div>
                     </div>
                 </div>
 
@@ -285,7 +293,8 @@
 
             <div class="results-header">
                 <div class="results-count">
-                    Showing <strong id="resultsCount"><?php echo count($machines); ?></strong> machines
+                    <span class="live-status"><span class="live-dot" aria-hidden="true"></span> Live availability</span>
+                    <span>Showing <strong id="resultsCount"><?php echo count($machines); ?></strong> machines</span>
                 </div>
                 <div class="sort-dropdown">
                     <label for="sortSelect">Sort by</label>
@@ -310,59 +319,66 @@
                      data-time="<?php echo e($machine['washing_time']); ?>"
                      data-name="<?php echo e(strtolower($machine['machine_name'])); ?>">
                     <a href="booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>" class="machine-link">
-                        <p class="machine-status <?php echo $machine['status'] === 'Available' ? 'status-available' : ($machine['status'] === 'Out of service' ? 'status-out-of-service' : 'status-in-use'); ?>">
-                            <?php echo e($machine['status']); ?>
-                        </p>
-                        <?php if ($machine['status'] === 'In progress' || $machine['status'] === 'Waiting'): ?>
-                        <div class="machine-timer-display">
-                            <span class="timer-label"><?php echo $machine['status'] === 'In progress' ? 'Ends in:' : 'Starts in:'; ?></span>
-                            <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
+                        <div class="machine-media">
+                            <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
+                            <p class="machine-status <?php echo $machine['status'] === 'Available' ? 'status-available' : ($machine['status'] === 'Out of service' ? 'status-out-of-service' : 'status-in-use'); ?>">
+                                <?php echo e($machine['status']); ?>
+                            </p>
+                            <?php if ($machine['status'] === 'In progress' || $machine['status'] === 'Waiting'): ?>
+                            <div class="machine-timer-display">
+                                <span class="timer-label"><?php echo $machine['status'] === 'In progress' ? 'Ends in:' : 'Starts in:'; ?></span>
+                                <span class="timer-value" id="timer_<?php echo preg_replace('/[^a-zA-Z0-9]/', '_', $machine['machine_name']); ?>_remaining">00:00</span>
+                            </div>
+                            <script>
+
+                                document.addEventListener('DOMContentLoaded', function() {
+                                    <?php if ($machine['status'] === 'In progress' && !empty($machine['end_time'])): ?>
+                                        updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
+                                    <?php elseif ($machine['status'] === 'Waiting' && !empty($machine['start_time'])): ?>
+                                        updateReservationTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['start_time']; ?>').getTime());
+                                    <?php endif; ?>
+                                });
+                            </script>
+                            <?php endif; ?>
                         </div>
-                        <script>
 
-                            document.addEventListener('DOMContentLoaded', function() {
-                                <?php if ($machine['status'] === 'In progress' && !empty($machine['end_time'])): ?>
-                                    updateMachineTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['end_time']; ?>').getTime());
-                                <?php elseif ($machine['status'] === 'Waiting' && !empty($machine['start_time'])): ?>
-                                    updateReservationTimer('<?php echo addslashes($machine['machine_name']); ?>', new Date('<?php echo $machine['start_time']; ?>').getTime());
-                                <?php endif; ?>
-                            });
-                        </script>
-                        <?php endif; ?>
-                        <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>" class="machine-image">
-                        <h3><?php echo e($machine['machine_name']); ?></h3>
-                        <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">scale</i> Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                        <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">payments</i> Price: <?php echo $machine['price_per_use']; ?> THB</p>
-                        <p><i class="material-icons" style="font-size: 16px; vertical-align: middle;">schedule</i> Time: <?php echo $machine['washing_time']; ?> min</p>
+                        <div class="machine-body">
+                            <h3><?php echo e($machine['machine_name']); ?></h3>
+                            <div class="machine-specs">
+                                <div><span>Capacity</span><strong><?php echo e($machine['capacity']); ?> kg</strong></div>
+                                <div><span>Price</span><strong><?php echo e($machine['price_per_use']); ?> THB</strong></div>
+                                <div><span>Wash time</span><strong><?php echo (int) $machine['washing_time']; ?> min</strong></div>
+                            </div>
 
-                        <?php if ($machine['status'] === 'Available'): ?>
-                            <span class="booking-button">Book now</span>
-                        <?php else: ?>
-                            <span class="booking-button is-disabled" aria-hidden="true">
-                                <?php
-                                switch($machine['status']) {
-                                    case 'In progress':
-                                        echo 'In use';
-                                        break;
-                                    case 'Waiting':
-                                        echo 'Reserved';
-                                        break;
-                                    case 'Incomplete':
-                                        echo 'Incomplete';
-                                        break;
-                                    case 'Completed':
-                                        echo 'Completed';
-                                        break;
-                                    case 'Out of service':
-                                        echo 'Out of service';
-                                        break;
-                                    default:
-                                        echo 'In use';
-                                        break;
-                                }
-                                ?>
-                            </span>
-                        <?php endif; ?>
+                            <?php if ($machine['status'] === 'Available'): ?>
+                                <span class="booking-button">Book now</span>
+                            <?php else: ?>
+                                <span class="booking-button is-disabled" aria-hidden="true">
+                                    <?php
+                                    switch($machine['status']) {
+                                        case 'In progress':
+                                            echo 'In use';
+                                            break;
+                                        case 'Waiting':
+                                            echo 'Reserved';
+                                            break;
+                                        case 'Incomplete':
+                                            echo 'Incomplete';
+                                            break;
+                                        case 'Completed':
+                                            echo 'Completed';
+                                            break;
+                                        case 'Out of service':
+                                            echo 'Out of service';
+                                            break;
+                                        default:
+                                            echo 'In use';
+                                            break;
+                                    }
+                                    ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
                     </a>
                 </div>
                 <?php endforeach; ?>

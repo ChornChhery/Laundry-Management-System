@@ -30,6 +30,7 @@
     <img src="assets/images/washing-machine.png" alt="Washing Machine Illustration">
     <h2 class="title">Transaction completed successfully.</h2>
     <p class="subtitle">Please remove your clothes from the machine.</p>
+    <a href="dashboard.php" class="confirm-button">Back to dashboard</a>
   </div>
 </body>
 </html>

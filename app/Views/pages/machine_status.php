@@ -35,15 +35,31 @@
 
     <div class="booking-container">
         <?php if ($machine): ?>
+            <?php
+            $statusClass = [
+                'Available' => 'status-available',
+                'Waiting' => 'status-in-use',
+                'In progress' => 'status-in-use',
+                'Incomplete' => 'status-incomplete',
+                'Completed' => 'status-completed',
+                'Out of service' => 'status-out-of-service',
+            ][$machine['status']] ?? 'status-muted';
+            ?>
+            <div class="page-topbar">
+                <a class="back-link" href="dashboard.php">Back to machines</a>
+            </div>
             <div class="machine-details">
                 <div class="machine-image">
                     <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
                 </div>
                 <div class="machine-info">
+                    <span class="machine-status <?php echo $statusClass; ?>"><?php echo e($machine['status']); ?></span>
                     <h1><?php echo e($machine['machine_name']); ?></h1>
-                    <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-                    <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
-                    <p>Washing Time: <?php echo $machine['washing_time']; ?> minutes</p>
+                    <ul class="booking-facts">
+                        <li><span>Capacity</span><strong><?php echo e($machine['capacity']); ?> kg</strong></li>
+                        <li><span>Price</span><strong><?php echo e($machine['price_per_use']); ?> THB</strong></li>
+                        <li><span>Wash time</span><strong><?php echo e($machine['washing_time']); ?> min</strong></li>
+                    </ul>
                     
                     <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'Waiting' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
                         <div id="bookingWindowTimer" class="timer-display">
