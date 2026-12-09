@@ -93,6 +93,54 @@ class BookingRepository
         return $stmt->fetchAll();
     }
 
+    public function activeForUser(string $username): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT
+                b.*,
+                w.machine_images,
+                w.machine_name,
+                w.status AS machine_status,
+                m.capacity,
+                m.price_per_use,
+                m.washing_time,
+                b.usage_status AS status
+            FROM bookings b
+            JOIN washing_machines w ON b.machine_name = w.machine_name
+            JOIN machine_types m ON w.serial_number = m.serial_number
+            WHERE b.username = ?
+              AND b.usage_status IN ('Waiting', 'In progress')
+            ORDER BY b.booking_date DESC
+            LIMIT 1"
+        );
+        $stmt->execute([$username]);
+        $booking = $stmt->fetch();
+        return $booking ?: null;
+    }
+
+    public function findForUserByReference(string $reference, string $username): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT
+                b.*,
+                w.machine_images,
+                w.machine_name,
+                w.status AS machine_status,
+                m.capacity,
+                m.price_per_use,
+                m.washing_time,
+                b.usage_status AS status
+            FROM bookings b
+            JOIN washing_machines w ON b.machine_name = w.machine_name
+            JOIN machine_types m ON w.serial_number = m.serial_number
+            WHERE b.booking_reference = ? AND b.username = ?
+            LIMIT 1"
+        );
+        $stmt->execute([$reference, $username]);
+        $booking = $stmt->fetch();
+        return $booking ?: null;
+    }
+
     public function startWashing(string $reference, string $username, int $minutes, string $machineName): void
     {
         $this->db->beginTransaction();

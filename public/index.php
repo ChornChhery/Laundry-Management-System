@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AdminController;
+use App\Controllers\AdminOrderController;
 use App\Controllers\AuthController;
 use App\Controllers\BookingController;
 use App\Controllers\DashboardController;
@@ -9,6 +10,8 @@ use App\Controllers\HistoryController;
 use App\Controllers\MachineStatusController;
 use App\Controllers\PageController;
 use App\Controllers\ProfileController;
+use App\Controllers\ServiceOrderController;
+use App\Controllers\TrackingController;
 use App\Core\Csrf;
 use App\Core\Request;
 use App\Core\Router;
@@ -32,9 +35,12 @@ $router->add(['GET'], ['/finish.html', '/finish', '/finish.php'], [PageControlle
 $router->add(['GET', 'POST'], ['/login.php', '/login'], [AuthController::class, 'index']);
 $router->add(['GET', 'POST'], ['/dashboard.php', '/dashboard'], [DashboardController::class, 'index']);
 $router->add(['GET', 'POST'], ['/booking.php', '/booking'], [BookingController::class, 'index']);
+$router->add(['GET', 'POST'], ['/service_booking.php', '/service_booking', '/book-service'], [ServiceOrderController::class, 'index']);
+$router->add(['GET', 'POST'], ['/track.php', '/track'], [TrackingController::class, 'index']);
 $router->add(['GET', 'POST'], ['/machine_status.php', '/machine_status'], [MachineStatusController::class, 'index']);
 $router->add(['GET', 'POST'], ['/history.php', '/history'], [HistoryController::class, 'index']);
 $router->add(['GET', 'POST'], ['/profile.php', '/profile'], [ProfileController::class, 'index']);
 $router->add(['GET', 'POST'], ['/admin.php', '/admin'], [AdminController::class, 'index']);
+$router->add(['GET', 'POST'], ['/admin_orders.php', '/admin_orders', '/admin/orders'], [AdminOrderController::class, 'index']);
 
 $router->dispatch();

@@ -13,9 +13,10 @@
             <div class="logo"><img src="assets/images/logo.png" alt="Jamoon Laundry"></div>
             <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Home</a>
-                <a href="#machines">Machines</a>
-                <a href="#users">Users</a>
-                <a href="#reports">Reports</a>
+                <a href="admin.php#machines">Machines</a>
+                <a href="admin.php#users">Users</a>
+                <a href="admin_orders.php">Orders</a>
+                <a href="admin.php#reports">Reports</a>
             </nav>
             <div class="profile-section">
                 <a class="profile-image" href="profile.php" aria-label="Open profile">

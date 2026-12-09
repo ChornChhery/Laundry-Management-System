@@ -147,6 +147,71 @@ INSERT INTO `washing_machines` (`machine_name`, `serial_number`, `machine_images
 
 
 
+CREATE TABLE `service_orders` (
+  `id` int(11) NOT NULL,
+  `order_reference` varchar(50) NOT NULL,
+  `username` varchar(100) NOT NULL,
+  `service_type` varchar(50) NOT NULL,
+  `fulfillment_type` enum('pickup_delivery','drop_off') NOT NULL DEFAULT 'pickup_delivery',
+  `pickup_address` text DEFAULT NULL,
+  `delivery_address` text DEFAULT NULL,
+  `scheduled_at` datetime NOT NULL,
+  `quantity_kg` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `notes` text DEFAULT NULL,
+  `price_estimate` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `payment_status` enum('unpaid','paid','refunded') NOT NULL DEFAULT 'unpaid',
+  `order_status` enum('Scheduled','Picked up','Washing','Drying','Folding','Ready','Out for delivery','Delivered','Cancelled') NOT NULL DEFAULT 'Scheduled',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+
+
+CREATE TABLE `service_order_status_history` (
+  `id` int(11) NOT NULL,
+  `order_id` int(11) NOT NULL,
+  `status` varchar(50) NOT NULL,
+  `note` varchar(255) DEFAULT NULL,
+  `created_by` varchar(100) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+
+
+INSERT INTO `service_orders` (`order_reference`, `username`, `service_type`, `fulfillment_type`, `pickup_address`, `delivery_address`, `scheduled_at`, `quantity_kg`, `notes`, `price_estimate`, `payment_status`, `order_status`, `created_at`, `updated_at`) VALUES
+('ORD_DEMO0001', 'user@test', 'wash_fold', 'pickup_delivery', '88/12 Sukhumvit Soi 24, Bangkok', '88/12 Sukhumvit Soi 24, Bangkok', DATE_ADD(CURDATE(), INTERVAL 10 HOUR), 5.50, 'Please use fragrance-free detergent.', 380.00, 'unpaid', 'Washing', NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 30 MINUTE),
+('ORD_DEMO0002', 'user@test', 'wash_only', 'drop_off', NULL, NULL, DATE_ADD(DATE_SUB(CURDATE(), INTERVAL 3 DAY), INTERVAL 9 HOUR), 4.00, NULL, 160.00, 'paid', 'Delivered', NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 2 DAY);
+
+
+
+
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Scheduled', 'Order placed', 'user@test', NOW() - INTERVAL 2 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0001';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Picked up', 'Driver collected the bag', 'staff', NOW() - INTERVAL 1 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0001';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Washing', 'Wash cycle started', 'staff', NOW() - INTERVAL 30 MINUTE FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0001';
+
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Scheduled', 'Order placed', 'user@test', NOW() - INTERVAL 3 DAY FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Picked up', 'Dropped off at the store', 'staff', NOW() - INTERVAL 3 DAY + INTERVAL 1 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Washing', 'Wash cycle started', 'staff', NOW() - INTERVAL 3 DAY + INTERVAL 2 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Drying', 'Tumble dried', 'staff', NOW() - INTERVAL 3 DAY + INTERVAL 3 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Folding', 'Folded and packed', 'staff', NOW() - INTERVAL 3 DAY + INTERVAL 4 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Ready', 'Ready for pickup', 'staff', NOW() - INTERVAL 3 DAY + INTERVAL 5 HOUR FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+INSERT INTO `service_order_status_history` (`order_id`, `status`, `note`, `created_by`, `created_at`)
+SELECT `id`, 'Delivered', 'Collected by customer', 'staff', NOW() - INTERVAL 2 DAY FROM `service_orders` WHERE `order_reference` = 'ORD_DEMO0002';
+
+
+
+
 
 
 
@@ -210,6 +275,47 @@ ALTER TABLE `bookings`
 
 ALTER TABLE `washing_machines`
   ADD CONSTRAINT `washing_machines_ibfk_1` FOREIGN KEY (`serial_number`) REFERENCES `machine_types` (`serial_number`) ON DELETE CASCADE;
+
+
+
+
+ALTER TABLE `service_orders`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `order_reference` (`order_reference`),
+  ADD KEY `username` (`username`),
+  ADD KEY `order_status` (`order_status`),
+  ADD KEY `scheduled_at` (`scheduled_at`);
+
+
+
+
+ALTER TABLE `service_order_status_history`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `order_id` (`order_id`);
+
+
+
+
+ALTER TABLE `service_orders`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+
+
+
+ALTER TABLE `service_order_status_history`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+
+
+
+ALTER TABLE `service_orders`
+  ADD CONSTRAINT `service_orders_ibfk_1` FOREIGN KEY (`username`) REFERENCES `users` (`username`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+
+
+
+ALTER TABLE `service_order_status_history`
+  ADD CONSTRAINT `service_order_status_history_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `service_orders` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

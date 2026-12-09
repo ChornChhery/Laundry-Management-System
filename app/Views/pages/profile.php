@@ -40,6 +40,7 @@
             </div>
             <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Home</a>
+                <a href="service_booking.php">Book pickup</a>
                 <a href="about.php">About us</a>
                 <a href="about.php#contact">Contact us</a>
                 <a href="history.php">History</a>

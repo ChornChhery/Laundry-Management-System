@@ -18,9 +18,11 @@
                 <a href="dashboard.php" aria-current="page">Home</a>
                 <a href="admin.php#machines">Machines</a>
                 <a href="admin.php#users">Users</a>
+                <a href="admin_orders.php">Orders</a>
                 <a href="admin.php#reports">Reports</a>
             <?php else: ?>
                 <a href="dashboard.php" aria-current="page">Home</a>
+                <a href="service_booking.php">Book pickup</a>
                 <a href="about.php">About us</a>
                 <a href="about.php#contact">Contact us</a>
                 <a href="history.php">History</a>
@@ -188,8 +190,102 @@
 
         <div class="user-dashboard">
 
+            <?php
+            $displayName = $user['full_name'] ?: $user['username'];
+            $hour = (int) date('G');
+            $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+            $hasActiveOrder = $activeServiceOrder !== null || $activeSelfBooking !== null;
+            ?>
 
-            <div class="smart-search-section">
+            <section class="home-hub" aria-labelledby="home-hub-title">
+                <div class="home-hub-head">
+                    <div>
+                        <span class="eyebrow"><?php echo e($greeting); ?></span>
+                        <h1 id="home-hub-title"><?php echo e($displayName); ?></h1>
+                        <p>What would you like to do with your laundry today?</p>
+                    </div>
+                    <a class="home-history-link" href="history.php">
+                        <span class="material-icons" aria-hidden="true">history</span>
+                        All orders
+                    </a>
+                </div>
+
+                <div class="home-actions">
+                    <a class="home-action-card" href="#machine-finder">
+                        <span class="home-action-icon material-icons" aria-hidden="true">local_laundry_service</span>
+                        <span class="home-action-copy">
+                            <strong>Reserve a machine</strong>
+                            <span>Wash it yourself at the store.</span>
+                        </span>
+                        <span class="home-action-meta"><?php echo (int) $availableMachineCount; ?> available now</span>
+                    </a>
+
+                    <a class="home-action-card is-accent" href="service_booking.php">
+                        <span class="home-action-icon material-icons" aria-hidden="true">local_shipping</span>
+                        <span class="home-action-copy">
+                            <strong>Schedule pickup</strong>
+                            <span>We collect, wash, and return it.</span>
+                        </span>
+                        <span class="home-action-meta">From 40 THB/kg</span>
+                    </a>
+                </div>
+
+                <?php if ($hasActiveOrder): ?>
+                    <div class="home-active">
+                        <div class="home-section-head">
+                            <h2>Your laundry right now</h2>
+                            <span class="live-status"><span class="live-dot" aria-hidden="true"></span> Live</span>
+                        </div>
+
+                        <?php if ($activeServiceOrder !== null): ?>
+                            <div class="active-order-card">
+                                <span class="active-order-icon material-icons" aria-hidden="true">local_shipping</span>
+                                <div class="active-order-copy">
+                                    <span class="eyebrow">Pickup & delivery</span>
+                                    <h3><?php echo e($activeServiceOrder['service_name']); ?></h3>
+                                    <p><?php echo e($activeServiceOrder['status_label']); ?> · <?php echo date('D, M j · g:i A', strtotime((string) $activeServiceOrder['scheduled_at'])); ?></p>
+                                </div>
+                                <a class="track-link" href="track.php?type=service&reference=<?php echo rawurlencode((string) $activeServiceOrder['order_reference']); ?>">Track order</a>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($activeSelfBooking !== null): ?>
+                            <div class="active-order-card">
+                                <span class="active-order-icon material-icons" aria-hidden="true">local_laundry_service</span>
+                                <div class="active-order-copy">
+                                    <span class="eyebrow">Self-service</span>
+                                    <h3><?php echo e($activeSelfBooking['machine_name']); ?></h3>
+                                    <p><?php echo e($activeSelfBooking['usage_status']); ?> · Booked <?php echo date('D, M j · g:i A', strtotime((string) $activeSelfBooking['booking_date'])); ?></p>
+                                </div>
+                                <a class="track-link" href="machine_status.php?machine=<?php echo rawurlencode((string) $activeSelfBooking['machine_name']); ?>&booking_reference=<?php echo rawurlencode((string) $activeSelfBooking['booking_reference']); ?>">Manage wash</a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($recentServiceOrders)): ?>
+                    <div class="home-recent">
+                        <div class="home-section-head">
+                            <h2>Recent service orders</h2>
+                            <a href="history.php">View all</a>
+                        </div>
+                        <div class="home-recent-list">
+                            <?php foreach ($recentServiceOrders as $recentOrder): ?>
+                                <a class="recent-order" href="track.php?type=service&reference=<?php echo rawurlencode((string) $recentOrder['order_reference']); ?>">
+                                    <span class="recent-order-icon material-icons" aria-hidden="true">receipt_long</span>
+                                    <span class="recent-order-copy">
+                                        <strong><?php echo e($recentOrder['service_name']); ?></strong>
+                                        <small><?php echo e($recentOrder['status_label']); ?> · <?php echo date('M j, Y', strtotime((string) $recentOrder['scheduled_at'])); ?></small>
+                                    </span>
+                                    <span class="recent-order-price"><?php echo number_format((float) $recentOrder['price_estimate'], 0); ?> THB</span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </section>
+
+            <div class="smart-search-section" id="machine-finder">
                 <div class="search-wizard-header">
                     <h1>Find a machine</h1>
                     <p>Tell us what you need and we'll match you with the right washer.</p>
