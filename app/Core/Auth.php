@@ -22,7 +22,7 @@ class Auth
 
     public static function isAdmin(): bool
     {
-        return self::role() === 'admin' || self::username() === 'admin@jamoon';
+        return self::role() === 'admin';
     }
 
     public static function login(array $user): void

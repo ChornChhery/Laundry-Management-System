@@ -63,7 +63,11 @@ class UserRepository
             $stmt = $this->db->prepare('UPDATE users SET username = ? WHERE username = ?');
             $stmt->execute([$newUsername, $oldUsername]);
 
+            // With FOREIGN KEY ... ON UPDATE CASCADE these are no-ops; kept for older databases.
             $stmt = $this->db->prepare('UPDATE bookings SET username = ? WHERE username = ?');
+            $stmt->execute([$newUsername, $oldUsername]);
+
+            $stmt = $this->db->prepare('UPDATE service_orders SET username = ? WHERE username = ?');
             $stmt->execute([$newUsername, $oldUsername]);
 
             $this->db->commit();
@@ -76,7 +80,7 @@ class UserRepository
     public function countNonAdmin(): int
     {
         return (int) $this->db
-            ->query("SELECT COUNT(*) FROM users WHERE username != 'admin@jamoon'")
+            ->query("SELECT COUNT(*) FROM users WHERE role <> 'admin'")
             ->fetchColumn();
     }
 }

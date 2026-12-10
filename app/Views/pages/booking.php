@@ -304,7 +304,7 @@ function confirmBooking(machineName) {
         <div class="payment-details">
             <p>Machine: ${machineName}</p>
             <p>Capacity: <?php echo $machine['capacity']; ?> kg</p>
-            <p>Price: <?php echo $machine['price_per_use']; ?> THB</p>
+            <p>Price: <?php echo e($machine['price_per_use']); ?> THB</p>
             <p>Washing time: <?php echo $machine['washing_time']; ?> minutes</p>
         </div>
         <div class="action-buttons">
@@ -355,7 +355,6 @@ function processPayment(machineName) {
     const formData = new FormData();
     formData.append('action', 'create_booking');
     formData.append('machine_name', machineName);
-    formData.append('username', '<?php echo $_SESSION['username']; ?>');
     formData.append('booking_reference', bookingReference);
 
     document.getElementById('overlay').style.display = 'block';
@@ -377,7 +376,7 @@ function processPayment(machineName) {
             successMessage.className = 'payment-slip fade-in';
             successMessage.innerHTML = `
                 <div class="success-content">
-                    <h2>Payment successful</h2>
+                    <h2>Booking confirmed</h2>
                     <p>Booking reference: ${bookingReference}</p>
                     <p>Username: <?php echo e($_SESSION['username']); ?></p>
                     <p>Machine: ${machineName}</p>
@@ -442,7 +441,7 @@ function startBookingWindowTimer(startTime) {
 }
 
 function checkMachineStatus() {
-    const machineId = '<?php echo $machine['machine_name']; ?>';
+    const machineId = <?php echo json_encode((string) $machine['machine_name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     fetch('machine_status.php', {
         method: 'POST',
         headers: {

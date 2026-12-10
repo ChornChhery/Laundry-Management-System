@@ -147,7 +147,7 @@ erDiagram
 
 | Table | Purpose | Notes |
 |---|---|---|
-| `users` | Accounts and profiles | `username` and `email` unique; `role` is `user`/`admin`. Admin row may still hold a legacy plaintext password (login has a hardcoded admin check). |
+| `users` | Accounts and profiles | `username` and `email` unique; `role` is `user`/`admin`. All passwords are bcrypt hashes; a legacy plain-text row is hashed on first login or by `bin/migrate.php`. |
 | `machine_types` | Machine model/spec catalogue | PK is `serial_number`; stores capacity, price per use, wash minutes. |
 | `washing_machines` | Physical machines | `serial_number` FK → `machine_types`; `status` drives the UI and booking rules. |
 | `bookings` | Booking transactions | `username` FK → `users.username`, `machine_name` FK → `washing_machines.machine_name`, both `ON DELETE CASCADE`. The "active" booking is the one whose `usage_status` is `Waiting` or `In progress`. |
@@ -324,7 +324,7 @@ stateDiagram-v2
 | Control | Status |
 |---|---|
 | SQL injection | Mitigated via PDO prepared statements in all repositories, including bound parameters for admin filters. |
-| Password storage | `password_hash(PASSWORD_DEFAULT)` for registered users. Legacy/admin rows may be plaintext; login has a hardcoded admin credential check. |
+| Password storage | `password_hash(PASSWORD_DEFAULT)` for registered users. Admin is decided by `users.role` only; no hardcoded credentials. |
 | Session auth | `session_start()` via `App\Core\Session`; `App\Core\Auth` centralizes login/logout and guards. Sessions persist in the `php_sessions` Docker volume. |
 | Admin authorization | `App\Core\Auth::isAdmin()` checks the `admin` role and the `admin@jamoon` legacy account. |
 | CSRF | Enforced globally for POST: hidden `_csrf` fields, an injected meta token, and a `fetch` wrapper adding `X-CSRF-Token`. Invalid tokens return JSON 403 (AJAX) or redirect with a flash (forms). |

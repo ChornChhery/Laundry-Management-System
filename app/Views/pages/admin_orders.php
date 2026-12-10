@@ -123,11 +123,19 @@ $tabs = [
                                         <?php endforeach; ?>
                                     </select>
                                 </label>
+                                <label>
+                                    <span>Payment</span>
+                                    <select name="payment_status">
+                                        <?php foreach (['unpaid' => 'Unpaid', 'paid' => 'Paid', 'refunded' => 'Refunded'] as $value => $label): ?>
+                                            <option value="<?php echo e($value); ?>" <?php echo $order['payment_status'] === $value ? 'selected' : ''; ?>><?php echo e($label); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
                                 <label class="order-note-field">
                                     <span>Note <small>(optional)</small></span>
                                     <input type="text" name="note" maxlength="255" placeholder="e.g. Driver collected the bag">
                                 </label>
-                                <button type="submit" class="admin-button">Save status</button>
+                                <button type="submit" class="admin-button">Save changes</button>
                             </div>
                         </form>
                     </article>

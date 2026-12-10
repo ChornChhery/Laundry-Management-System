@@ -36,6 +36,7 @@ CREATE TABLE `bookings` (
   `start_time` datetime DEFAULT NULL,
   `end_time` datetime DEFAULT NULL,
   `usage_status` enum('Waiting','In progress','Completed','Incomplete') DEFAULT 'Waiting',
+  `amount` decimal(8,2) DEFAULT NULL COMMENT 'Price charged at booking time',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -113,7 +114,7 @@ CREATE TABLE `users` (
 
 
 INSERT INTO `users` (`id`, `username`, `password`, `email`, `full_name`, `phone`, `profile_image`, `created_at`, `updated_at`, `role`, `profile_picture`) VALUES
-(1, 'admin@jamoon', 'jamoon&@jamoon', 'admin@jamoon.com', 'Administrator', NULL, 'assets/images/profiles/default.png', '2026-01-24 08:26:52', '2026-01-24 08:40:22', 'admin', NULL),
+(1, 'admin@jamoon', '$2y$10$TE5V9.c..wNoOVxbx9vGT.dQ1VzbojPcqDMUFNGDBhZlG.yLPva/K', 'admin@jamoon.com', 'Administrator', NULL, 'assets/images/profiles/default.png', '2026-01-24 08:26:52', '2026-01-24 08:40:22', 'admin', NULL),
 (2, 'jame', '$2y$10$g2GieP6ZRqR73j.kpIr1o.mGQdr/r2OuEygJDVRd.evqnxTNcAqpm', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 08:40:36', '2026-01-24 08:40:36', 'user', NULL),
 (3, 'jame1', '$2y$10$.b/cFZtHs/zsdzCmQkG0sO5w3zipFcb2veU101bg.TqttUJE5L5eW', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 09:13:02', '2026-01-24 09:13:02', 'user', NULL),
 (4, 'jame2', '$2y$10$yO9QfT2Ic2XTiTIQAN/.FOFmCBNmIdz6UkApzQUJSwBLM0J94C1ve', NULL, NULL, NULL, 'assets/images/profiles/default.png', '2026-01-24 13:22:04', '2026-01-24 13:22:04', 'user', NULL),
@@ -148,7 +149,7 @@ INSERT INTO `washing_machines` (`machine_name`, `serial_number`, `machine_images
 
 
 CREATE TABLE `service_orders` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `order_reference` varchar(50) NOT NULL,
   `username` varchar(100) NOT NULL,
   `service_type` varchar(50) NOT NULL,
@@ -162,27 +163,34 @@ CREATE TABLE `service_orders` (
   `payment_status` enum('unpaid','paid','refunded') NOT NULL DEFAULT 'unpaid',
   `order_status` enum('Scheduled','Picked up','Washing','Drying','Folding','Ready','Out for delivery','Delivered','Cancelled') NOT NULL DEFAULT 'Scheduled',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `order_reference` (`order_reference`),
+  KEY `username` (`username`),
+  KEY `order_status` (`order_status`),
+  KEY `scheduled_at` (`scheduled_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 
 
 CREATE TABLE `service_order_status_history` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `order_id` int(11) NOT NULL,
   `status` varchar(50) NOT NULL,
   `note` varchar(255) DEFAULT NULL,
   `created_by` varchar(100) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `order_id` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 
 
-INSERT INTO `service_orders` (`order_reference`, `username`, `service_type`, `fulfillment_type`, `pickup_address`, `delivery_address`, `scheduled_at`, `quantity_kg`, `notes`, `price_estimate`, `payment_status`, `order_status`, `created_at`, `updated_at`) VALUES
-('ORD_DEMO0001', 'user@test', 'wash_fold', 'pickup_delivery', '88/12 Sukhumvit Soi 24, Bangkok', '88/12 Sukhumvit Soi 24, Bangkok', DATE_ADD(CURDATE(), INTERVAL 10 HOUR), 5.50, 'Please use fragrance-free detergent.', 380.00, 'unpaid', 'Washing', NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 30 MINUTE),
-('ORD_DEMO0002', 'user@test', 'wash_only', 'drop_off', NULL, NULL, DATE_ADD(DATE_SUB(CURDATE(), INTERVAL 3 DAY), INTERVAL 9 HOUR), 4.00, NULL, 160.00, 'paid', 'Delivered', NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 2 DAY);
+INSERT INTO `service_orders` (`id`, `order_reference`, `username`, `service_type`, `fulfillment_type`, `pickup_address`, `delivery_address`, `scheduled_at`, `quantity_kg`, `notes`, `price_estimate`, `payment_status`, `order_status`, `created_at`, `updated_at`) VALUES
+(1, 'ORD_DEMO0001', 'user@test', 'wash_fold', 'pickup_delivery', '88/12 Sukhumvit Soi 24, Bangkok', '88/12 Sukhumvit Soi 24, Bangkok', DATE_ADD(CURDATE(), INTERVAL 10 HOUR), 5.50, 'Please use fragrance-free detergent.', 380.00, 'unpaid', 'Washing', NOW() - INTERVAL 2 HOUR, NOW() - INTERVAL 30 MINUTE),
+(2, 'ORD_DEMO0002', 'user@test', 'wash_only', 'drop_off', NULL, NULL, DATE_ADD(DATE_SUB(CURDATE(), INTERVAL 3 DAY), INTERVAL 9 HOUR), 4.00, NULL, 160.00, 'paid', 'Delivered', NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 2 DAY);
 
 
 
@@ -268,42 +276,29 @@ ALTER TABLE `users`
 
 ALTER TABLE `bookings`
   ADD CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`username`) REFERENCES `users` (`username`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`machine_name`) REFERENCES `washing_machines` (`machine_name`) ON DELETE CASCADE;
+  ADD CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`machine_name`) REFERENCES `washing_machines` (`machine_name`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 
 
 
 ALTER TABLE `washing_machines`
-  ADD CONSTRAINT `washing_machines_ibfk_1` FOREIGN KEY (`serial_number`) REFERENCES `machine_types` (`serial_number`) ON DELETE CASCADE;
+  ADD CONSTRAINT `washing_machines_ibfk_1` FOREIGN KEY (`serial_number`) REFERENCES `machine_types` (`serial_number`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 
 
 
-ALTER TABLE `service_orders`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `order_reference` (`order_reference`),
-  ADD KEY `username` (`username`),
-  ADD KEY `order_status` (`order_status`),
-  ADD KEY `scheduled_at` (`scheduled_at`);
 
 
 
 
-ALTER TABLE `service_order_status_history`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `order_id` (`order_id`);
 
 
 
 
-ALTER TABLE `service_orders`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 
 
 
-ALTER TABLE `service_order_status_history`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 
 
@@ -316,6 +311,12 @@ ALTER TABLE `service_orders`
 
 ALTER TABLE `service_order_status_history`
   ADD CONSTRAINT `service_order_status_history_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `service_orders` (`id`) ON DELETE CASCADE;
+UPDATE `bookings` b
+  JOIN `washing_machines` w ON w.machine_name = b.machine_name
+  JOIN `machine_types` m ON m.serial_number = w.serial_number
+  SET b.amount = m.price_per_use
+  WHERE b.amount IS NULL;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

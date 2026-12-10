@@ -19,6 +19,10 @@ class MachineRepository
     public function allDetailed(bool $isAdmin): array
     {
         $order = $isAdmin ? 'w.machine_name ASC' : 'm.capacity ASC';
+        // Admins also see "Out of service" machines so they can put them back in service.
+        $visible = $isAdmin
+            ? "w.status IS NOT NULL AND w.status <> ''"
+            : "w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL";
         $sql = "SELECT
                     w.*,
                     m.capacity,
@@ -30,8 +34,8 @@ class MachineRepository
                 JOIN machine_types m ON w.serial_number = m.serial_number
                 LEFT JOIN bookings b ON w.machine_name = b.machine_name
                     AND b.usage_status IN ('In progress', 'Waiting')
-                WHERE w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
-                ORDER BY w.status = 'Available' DESC, $order";
+                WHERE $visible
+                ORDER BY w.status = 'Available' DESC, w.status = 'Out of service' ASC, $order";
         return $this->db->query($sql)->fetchAll();
     }
 

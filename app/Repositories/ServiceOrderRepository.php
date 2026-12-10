@@ -210,6 +210,24 @@ class ServiceOrderRepository
         }
     }
 
+    public function updatePayment(int $orderId, string $paymentStatus, string $createdBy): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('UPDATE service_orders SET payment_status = ? WHERE id = ?');
+            $stmt->execute([$paymentStatus, $orderId]);
+
+            $current = $this->db->prepare('SELECT order_status FROM service_orders WHERE id = ?');
+            $current->execute([$orderId]);
+            $this->addHistory($orderId, (string) $current->fetchColumn(), 'Payment marked ' . $paymentStatus, $createdBy);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     public function countForWindow(string $start, string $end): int
     {
         $stmt = $this->db->prepare(

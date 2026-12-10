@@ -99,9 +99,9 @@
                     </div>
 
                     <div class="admin-controls">
-                        <button onclick="editMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button edit-btn">Edit</button>
+                        <button onclick="editMachine(<?php echo e(json_encode((string) $machine['machine_name'])); ?>)" class="admin-button edit-btn">Edit</button>
                         <button onclick="showStatusChangeModal('<?php echo addslashes($machine['machine_name']); ?>', '<?php echo $machine['status']; ?>')" class="admin-button status-btn">Change status</button>
-                        <button onclick="deleteMachine('<?php echo $machine['machine_name']; ?>')" class="admin-button delete-btn">Delete</button>
+                        <button onclick="deleteMachine(<?php echo e(json_encode((string) $machine['machine_name'])); ?>)" class="admin-button delete-btn">Delete</button>
                     </div>
 
                 </div>

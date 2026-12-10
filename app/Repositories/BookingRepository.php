@@ -21,22 +21,40 @@ class BookingRepository
     {
         $this->db->beginTransaction();
         try {
+            // One active booking per user, so nobody can reserve every machine.
             $stmt = $this->db->prepare(
-                "SELECT status FROM washing_machines
-                 WHERE machine_name = ? AND status = 'Available'
+                "SELECT booking_reference, machine_name FROM bookings
+                 WHERE username = ? AND usage_status IN ('Waiting', 'In progress')
+                 LIMIT 1
+                 FOR UPDATE"
+            );
+            $stmt->execute([$username]);
+            if ($active = $stmt->fetch()) {
+                throw new Exception(
+                    'You already have an active booking on ' . $active['machine_name']
+                    . '. Finish or cancel it before booking another machine.'
+                );
+            }
+
+            $stmt = $this->db->prepare(
+                "SELECT w.status, m.price_per_use
+                 FROM washing_machines w
+                 JOIN machine_types m ON m.serial_number = w.serial_number
+                 WHERE w.machine_name = ? AND w.status = 'Available'
                  FOR UPDATE"
             );
             $stmt->execute([$machineName]);
-            if (!$stmt->fetch()) {
+            $machine = $stmt->fetch();
+            if (!$machine) {
                 throw new Exception('Washing machine is not available. Please choose another machine.');
             }
 
             $stmt = $this->db->prepare(
                 "INSERT INTO bookings
-                    (booking_reference, username, machine_name, booking_date, usage_status)
-                 VALUES (?, ?, ?, NOW(), 'Waiting')"
+                    (booking_reference, username, machine_name, booking_date, usage_status, amount)
+                 VALUES (?, ?, ?, NOW(), 'Waiting', ?)"
             );
-            $stmt->execute([$reference, $username, $machineName]);
+            $stmt->execute([$reference, $username, $machineName, $machine['price_per_use']]);
 
             $stmt = $this->db->prepare(
                 "UPDATE washing_machines SET status = 'Waiting' WHERE machine_name = ?"
@@ -141,14 +159,22 @@ class BookingRepository
         return $booking ?: null;
     }
 
-    public function startWashing(string $reference, string $username, int $minutes, string $machineName): void
+    /**
+     * Starts the wash for the logged-in user's own booking. The wash length and the
+     * machine come from the database, never from the browser.
+     *
+     * @return int the wash length in minutes
+     */
+    public function startWashing(string $reference, string $username): int
     {
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                "SELECT usage_status, booking_date, username
-                 FROM bookings
-                 WHERE booking_reference = ? AND username = ?
+                "SELECT b.usage_status, b.booking_date, b.username, b.machine_name, m.washing_time
+                 FROM bookings b
+                 JOIN washing_machines w ON w.machine_name = b.machine_name
+                 JOIN machine_types m ON m.serial_number = w.serial_number
+                 WHERE b.booking_reference = ? AND b.username = ?
                  FOR UPDATE"
             );
             $stmt->execute([$reference, $username]);
@@ -162,6 +188,9 @@ class BookingRepository
             ) {
                 throw new Exception('Invalid booking status, expired time window, or unauthorized user');
             }
+
+            $minutes = max(1, (int) $booking['washing_time']);
+            $machineName = (string) $booking['machine_name'];
 
             $stmt = $this->db->prepare(
                 "UPDATE bookings
@@ -178,13 +207,18 @@ class BookingRepository
             $stmt->execute([$machineName]);
 
             $this->db->commit();
+            return $minutes;
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
     }
 
-    public function handleExpired(string $reference): void
+    /**
+     * Closes a booking only when its time really ran out (30-minute window or wash end),
+     * and only for its owner or an admin. Before, anyone could end any booking early.
+     */
+    public function handleExpired(string $reference, string $username, bool $isAdmin = false): void
     {
         $stmt = $this->db->prepare(
             "UPDATE bookings b
@@ -195,9 +229,56 @@ class BookingRepository
                  END,
                  w.status = 'Available'
              WHERE b.booking_reference = ?
-             AND b.usage_status IN ('Waiting', 'In progress')"
+             AND (b.username = ? OR ? = 1)
+             AND (
+                 (b.usage_status = 'Waiting' AND b.booking_date <= NOW() - INTERVAL 30 MINUTE)
+                 OR (b.usage_status = 'In progress' AND b.end_time <= NOW())
+             )"
         );
-        $stmt->execute([$reference]);
+        $stmt->execute([$reference, $username, $isAdmin ? 1 : 0]);
+    }
+
+    /** Lets a user give back a machine they reserved but have not started yet. */
+    public function cancelWaiting(string $reference, string $username): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT machine_name FROM bookings
+                 WHERE booking_reference = ? AND username = ? AND usage_status = 'Waiting'
+                 FOR UPDATE"
+            );
+            $stmt->execute([$reference, $username]);
+            $booking = $stmt->fetch();
+            if (!$booking) {
+                throw new Exception('Only a booking that has not started yet can be cancelled.');
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE bookings SET usage_status = 'Incomplete', amount = 0 WHERE booking_reference = ?"
+            );
+            $stmt->execute([$reference]);
+
+            $stmt = $this->db->prepare(
+                "UPDATE washing_machines SET status = 'Available' WHERE machine_name = ? AND status = 'Waiting'"
+            );
+            $stmt->execute([$booking['machine_name']]);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function hasActiveForMachine(string $machineName): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM bookings
+             WHERE machine_name = ? AND usage_status IN ('Waiting', 'In progress')"
+        );
+        $stmt->execute([$machineName]);
+        return (int) $stmt->fetchColumn() > 0;
     }
 
     public function getStatus(string $machineName): array
@@ -248,9 +329,10 @@ class BookingRepository
 
         $stmt = $this->db->prepare(
             "UPDATE washing_machines SET status = 'Available'
-             WHERE machine_name IN (
-                SELECT DISTINCT machine_name FROM bookings
-                WHERE usage_status = 'Completed' AND end_time <= NOW()
+             WHERE status = 'In progress'
+               AND machine_name NOT IN (
+                SELECT machine_name FROM bookings
+                WHERE usage_status IN ('Waiting', 'In progress')
              )"
         );
         $stmt->execute();

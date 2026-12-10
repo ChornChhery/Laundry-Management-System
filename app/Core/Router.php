@@ -22,6 +22,13 @@ class Router
         $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
         $path = $this->normalize($uri);
 
+        // Relative links in the views break on "/page/" URLs, so redirect to "/page".
+        if ($method === 'GET' && $uri !== '/' && $uri !== $path) {
+            $query = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+            header('Location: ' . $path . ($query ? '?' . $query : ''), true, 301);
+            return;
+        }
+
         $handler = $this->routes[$method][$path] ?? null;
 
         if ($handler === null) {

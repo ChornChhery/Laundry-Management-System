@@ -103,7 +103,7 @@
             
             <div class="form-group">
                 <label for="new_username">Username</label>
-                <input type="text" id="new_username" name="new_username" value="<?php echo htmlspecialchars($username); ?>">
+                <input type="text" id="new_username" name="new_username" value="<?php echo e($username); ?>" pattern="[A-Za-z0-9@._\-]{3,50}" title="3-50 characters: letters, numbers, @ . _ -">
             </div>
 
             <div class="form-group">
@@ -114,6 +114,11 @@
             <div class="form-group">
                 <label for="confirm_password">Confirm new password</label>
                 <input type="password" name="confirm_password" id="confirm_password">
+            </div>
+
+            <div class="form-group">
+                <label for="current_password">Current password (required to change password or username)</label>
+                <input type="password" name="current_password" id="current_password" autocomplete="current-password">
             </div>
 
             <div class="action-buttons">

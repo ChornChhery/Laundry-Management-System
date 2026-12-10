@@ -26,9 +26,14 @@ class BookingService
         ];
     }
 
-    public function start(string $reference, string $username, int $minutes, string $machineName): void
+    public function start(string $reference, string $username): int
     {
-        $this->bookings->startWashing($reference, $username, $minutes, $machineName);
+        return $this->bookings->startWashing($reference, $username);
+    }
+
+    public function cancel(string $reference, string $username): void
+    {
+        $this->bookings->cancelWaiting($reference, $username);
     }
 
     public function expire(): void
@@ -36,9 +41,9 @@ class BookingService
         $this->bookings->expireStale();
     }
 
-    public function handleExpired(string $reference): void
+    public function handleExpired(string $reference, string $username, bool $isAdmin = false): void
     {
-        $this->bookings->handleExpired($reference);
+        $this->bookings->handleExpired($reference, $username, $isAdmin);
     }
 
     public function getStatus(string $machineName): array

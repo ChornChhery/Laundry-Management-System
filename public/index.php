@@ -41,6 +41,10 @@ $router->add(['GET', 'POST'], ['/machine_status.php', '/machine_status'], [Machi
 $router->add(['GET', 'POST'], ['/history.php', '/history'], [HistoryController::class, 'index']);
 $router->add(['GET', 'POST'], ['/profile.php', '/profile'], [ProfileController::class, 'index']);
 $router->add(['GET', 'POST'], ['/admin.php', '/admin'], [AdminController::class, 'index']);
-$router->add(['GET', 'POST'], ['/admin_orders.php', '/admin_orders', '/admin/orders'], [AdminOrderController::class, 'index']);
+$router->add(['GET', 'POST'], ['/admin_orders.php', '/admin_orders'], [AdminOrderController::class, 'index']);
+// Nested URL would break the relative links/assets in the views, so send it to the flat route.
+$router->add(['GET'], ['/admin/orders'], static function (): void {
+    header('Location: /admin_orders.php', true, 302);
+});
 
 $router->dispatch();

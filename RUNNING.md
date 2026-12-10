@@ -7,6 +7,27 @@
 
 ---
 
+## 0. Updating an existing install (v2)
+
+Run the update script from PowerShell (it backs up your folder first, keeps your images, rebuilds Docker and migrates the database):
+
+```powershell
+cd D:\
+powershell -ExecutionPolicy Bypass -File .\update-jamoon.ps1
+```
+
+If you only pulled new code, you can migrate by hand:
+
+```powershell
+cd D:\Laundry-Management-System
+docker compose up -d --build
+docker compose exec web php bin/migrate.php
+```
+
+`bin/migrate.php` is safe to run many times. See `CHANGES.md` for what changed.
+
+---
+
 ## 1. TL;DR
 
 ```powershell
@@ -252,7 +273,7 @@ Database settings live in `app/Config/config.php` and fall back to XAMPP default
 
 ## 12. Security notes for this local setup
 
-- The hardcoded admin credentials in `app/Services/AuthService.php` and the `user@test` account are intended for **development only**.
+- The seeded `admin@jamoon` and `user@test` accounts are intended for **development only**. Admin access now comes from `users.role = 'admin'` in the database (no hardcoded login); change the admin password from the Profile page.
 - CSRF protection is enforced for every POST. Forms include a hidden `_csrf` field; the layout injects a CSRF meta tag and a `fetch` wrapper that adds `X-CSRF-Token` to POST requests. Invalid/missing tokens get a JSON `403` for AJAX or a redirect with a flash message for normal forms.
 - PHP sessions are stored in the named volume `php_sessions` (`/var/lib/php/sessions`), so logins survive `docker compose up --force-recreate web`.
 - DB credentials (`root/root`, `jamoon/jamoon`) and port mappings are for **local use only**.

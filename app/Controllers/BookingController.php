@@ -43,11 +43,14 @@ class BookingController
         $machine = null;
         $machineName = Request::get('machine');
 
-        if ($machineName) {
-            $machine = (new MachineRepository())->findForBooking((string) $machineName);
-            if (!$machine) {
-                Response::redirect('dashboard.php');
-            }
+        if (!$machineName) {
+            // booking.php needs a machine; without one the page used to throw PHP warnings.
+            Response::redirect('dashboard.php');
+        }
+
+        $machine = (new MachineRepository())->findForBooking((string) $machineName);
+        if (!$machine) {
+            Response::redirect('dashboard.php');
         }
 
         if (

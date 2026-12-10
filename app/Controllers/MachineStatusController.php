@@ -36,18 +36,28 @@ class MachineStatusController
             try {
                 switch (Request::post('action')) {
                     case 'start_washing':
-                        $minutes = (int) Request::post('washing_time', 0);
-                        $bookingService->start(
+                        // Username, wash time and machine come from the session/database only.
+                        $minutes = $bookingService->start(
                             (string) Request::post('booking_reference', ''),
-                            (string) Request::post('username', ''),
-                            $minutes,
-                            (string) Request::post('machine_name', '')
+                            (string) Auth::username()
                         );
                         Response::json(['success' => true, 'washing_time' => $minutes]);
                         break;
 
+                    case 'cancel_booking':
+                        $bookingService->cancel(
+                            (string) Request::post('booking_reference', ''),
+                            (string) Auth::username()
+                        );
+                        Response::json(['success' => true]);
+                        break;
+
                     case 'handle_expired_booking':
-                        $bookingService->handleExpired((string) Request::post('booking_reference', ''));
+                        $bookingService->handleExpired(
+                            (string) Request::post('booking_reference', ''),
+                            (string) Auth::username(),
+                            Auth::isAdmin()
+                        );
                         Response::json(['success' => true]);
                         break;
 

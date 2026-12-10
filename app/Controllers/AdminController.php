@@ -30,8 +30,7 @@ class AdminController
                     if ($machineName === '') {
                         Response::json(['success' => false, 'error' => 'Machine name required']);
                     }
-                    (new MachineRepository())->softDelete($machineName);
-                    Response::json(['success' => true, 'message' => 'Machine deleted successfully']);
+                    Response::json((new \App\Services\MachineService())->delete($machineName));
                 }
 
                 if (Request::post('action') === 'get_filtered_data') {

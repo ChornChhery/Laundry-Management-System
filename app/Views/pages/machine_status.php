@@ -71,8 +71,14 @@
                         </div>
                         <button id="startWashing" 
                                 class="confirm-button"
-                                onclick="startWashingTimer('<?php echo $machine['machine_name']; ?>', '<?php echo $machine['booking_reference'] ?? ''; ?>')">
+                                onclick="startWashingTimer(<?php echo e(json_encode((string) $machine['machine_name'])); ?>, <?php echo e(json_encode((string) ($machine['booking_reference'] ?? ''))); ?>)">
                             Start washing
+                        </button>
+                        <button id="cancelBooking"
+                                type="button"
+                                class="cancel-button"
+                                onclick="cancelBooking(<?php echo e(json_encode((string) ($machine['booking_reference'] ?? ''))); ?>)">
+                            Cancel booking
                         </button>
                     <?php elseif ($machine['usage_status'] === 'In progress'): ?>
                         <div class="machine-timer">
@@ -168,8 +174,6 @@ function startWashingTimer(machineName, bookingReference) {
     formData.append('action', 'start_washing');
     formData.append('machine_name', machineName);
     formData.append('booking_reference', bookingReference);
-    formData.append('washing_time', <?php echo (int) ($machine['washing_time'] ?? 0); ?>);
-    formData.append('username', '<?php echo $_SESSION['username']; ?>'); 
 
     fetch('machine_status.php', {
         method: 'POST',
@@ -198,6 +202,30 @@ function startWashingTimer(machineName, bookingReference) {
             startButton.style.display = 'block';
         }
     });
+}
+
+function cancelBooking(bookingReference) {
+    if (!confirm('Cancel this booking and free the machine for someone else?')) {
+        return;
+    }
+    const formData = new URLSearchParams();
+    formData.append('action', 'cancel_booking');
+    formData.append('booking_reference', bookingReference);
+
+    fetch('machine_status.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            window.location.href = 'dashboard.php';
+        } else {
+            alert('Could not cancel: ' + (result.error || 'An error occurred'));
+        }
+    })
+    .catch(error => alert('An error occurred: ' + error.message));
 }
 
 function startWashingCountdown() {

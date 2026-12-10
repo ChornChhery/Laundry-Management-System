@@ -10,6 +10,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Repositories\BookingRepository;
 use App\Repositories\UserRepository;
+use App\Services\AuthService;
 use Exception;
 use Throwable;
 
@@ -31,9 +32,26 @@ class ProfileController
             $newPassword = (string) Request::post('new_password', '');
             $confirmPassword = (string) Request::post('confirm_password', '');
             $profilePicture = Request::file('profile_picture');
+            $currentPassword = (string) Request::post('current_password', '');
+            $renaming = $newUsername !== '' && $newUsername !== $username;
 
             try {
+                if ($newPassword !== '' || $renaming) {
+                    // Changing the password or username needs the current password.
+                    $check = (new AuthService())->attempt($username, $currentPassword);
+                    if (!$check['ok']) {
+                        throw new Exception('Current password is incorrect.');
+                    }
+                }
+
+                if ($renaming && !AuthService::validUsername($newUsername)) {
+                    throw new Exception('Username must be 3-50 characters: letters, numbers, @ . _ - only.');
+                }
+
                 if ($newPassword !== '') {
+                    if (strlen($newPassword) < AuthService::MIN_PASSWORD) {
+                        throw new Exception('Password must be at least 6 characters.');
+                    }
                     if ($newPassword !== $confirmPassword) {
                         throw new Exception('Passwords do not match!');
                     }
@@ -56,8 +74,11 @@ class ProfileController
                     $newFilename = time() . '_' . $safeUsername . '.' . $extension;
                     $dir = public_path('assets/images/profiles');
 
-                    if (!is_dir($dir) && !mkdir($dir, 0777, true) && !is_dir($dir)) {
+                    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
                         throw new Exception('Failed to create upload directory.');
+                    }
+                    if (($profilePicture['size'] ?? 0) > 5 * 1024 * 1024) {
+                        throw new Exception('Profile picture must be 5 MB or smaller.');
                     }
                     if (!move_uploaded_file((string) $profilePicture['tmp_name'], $dir . '/' . $newFilename)) {
                         throw new Exception('Failed to upload profile picture.');
@@ -68,7 +89,7 @@ class ProfileController
                     $users->updateProfilePicture($username, $newFilename);
                 }
 
-                if ($newUsername !== '' && $newUsername !== $username) {
+                if ($renaming) {
                     if ($users->exists($newUsername)) {
                         throw new Exception('Username already exists!');
                     }
