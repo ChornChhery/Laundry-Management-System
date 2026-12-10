@@ -8,9 +8,11 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
 use App\Repositories\MachineRepository;
+use App\Repositories\ServiceOrderRepository;
 use App\Repositories\StatsRepository;
 use App\Repositories\UserRepository;
 use App\Services\BookingService;
+use App\Services\ServiceOrderService;
 use Throwable;
 
 class AdminController
@@ -54,6 +56,22 @@ class AdminController
 
         [$chartLabels, $bookingData, $revenueData] = $stats->chartSeries($dailyUsageStats);
 
+        $serviceOrders = new ServiceOrderRepository();
+        $serviceOrderSummary = $serviceOrders->adminSummary();
+        $recentServiceOrders = $serviceOrders->recentForAdmin(6);
+        $service = new ServiceOrderService();
+
+        foreach ($recentServiceOrders as &$order) {
+            $type = $service->serviceType((string) $order['service_type']);
+            $order['service_name'] = $type['name'] ?? (string) $order['service_type'];
+            $order['status_label'] = $service->statusLabel(
+                (string) $order['order_status'],
+                (string) $order['fulfillment_type']
+            );
+            $order['estimated_ready'] = $service->estimatedReady($order);
+        }
+        unset($order);
+
         $user = (new UserRepository())->findByUsername((string) Auth::username());
 
         View::render('admin', compact(
@@ -66,6 +84,8 @@ class AdminController
             'chartLabels',
             'bookingData',
             'revenueData',
+            'serviceOrderSummary',
+            'recentServiceOrders',
             'user'
         ));
     }

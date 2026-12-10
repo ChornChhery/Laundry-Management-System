@@ -131,6 +131,42 @@ class ServiceOrderRepository
         )->fetchAll();
     }
 
+    public function adminSummary(): array
+    {
+        $row = $this->db->query(
+            "SELECT
+                COUNT(*) AS total_orders,
+                SUM(CASE WHEN order_status NOT IN ('Delivered', 'Cancelled') THEN 1 ELSE 0 END) AS active_orders,
+                SUM(CASE WHEN DATE(scheduled_at) = CURDATE() AND order_status <> 'Cancelled' THEN 1 ELSE 0 END) AS today_orders,
+                SUM(CASE WHEN order_status = 'Delivered' THEN 1 ELSE 0 END) AS delivered_orders,
+                SUM(CASE WHEN order_status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_orders,
+                SUM(CASE WHEN order_status <> 'Cancelled' THEN price_estimate ELSE 0 END) AS estimated_revenue,
+                SUM(CASE WHEN order_status NOT IN ('Delivered', 'Cancelled') AND payment_status = 'unpaid' THEN 1 ELSE 0 END) AS unpaid_active_orders
+             FROM service_orders"
+        )->fetch();
+
+        return [
+            'total_orders'        => (int) ($row['total_orders'] ?? 0),
+            'active_orders'       => (int) ($row['active_orders'] ?? 0),
+            'today_orders'        => (int) ($row['today_orders'] ?? 0),
+            'delivered_orders'    => (int) ($row['delivered_orders'] ?? 0),
+            'cancelled_orders'    => (int) ($row['cancelled_orders'] ?? 0),
+            'estimated_revenue'   => (float) ($row['estimated_revenue'] ?? 0),
+            'unpaid_active_orders' => (int) ($row['unpaid_active_orders'] ?? 0),
+        ];
+    }
+
+    public function recentForAdmin(int $limit = 6): array
+    {
+        $limit = max(1, min($limit, 20));
+
+        return $this->db->query(
+            "SELECT * FROM service_orders
+             ORDER BY created_at DESC, id DESC
+             LIMIT {$limit}"
+        )->fetchAll();
+    }
+
     public function allStatuses(): array
     {
         return $this->db->query('SELECT DISTINCT order_status FROM service_orders')->fetchAll();

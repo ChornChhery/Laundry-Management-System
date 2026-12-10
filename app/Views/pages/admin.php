@@ -15,7 +15,7 @@
                 <a href="dashboard.php">Home</a>
                 <a href="admin.php#machines">Machines</a>
                 <a href="admin.php#users">Users</a>
-                <a href="admin_orders.php">Orders</a>
+                <a href="admin.php#orders">Orders</a>
                 <a href="admin.php#reports">Reports</a>
             </nav>
             <div class="profile-section">
@@ -34,8 +34,88 @@
 
         <div class="admin-heading">
             <h1>Operations</h1>
-            <p>Monitor machines, users and usage.</p>
+            <p>Monitor service orders, machines, users and usage.</p>
         </div>
+
+        <section id="orders" class="detail-section admin-order-overview">
+            <div class="admin-overview-head">
+                <div>
+                    <span class="eyebrow">Live queue</span>
+                    <h2>Service orders</h2>
+                    <p><?php echo (int) $serviceOrderSummary['total_orders']; ?> orders in the system.</p>
+                </div>
+                <a class="admin-button" href="admin_orders.php">Open order queue</a>
+            </div>
+
+            <div class="admin-overview-grid">
+                <article class="admin-kpi-card admin-kpi-card--accent">
+                    <span class="admin-kpi-label">Active orders</span>
+                    <strong><?php echo (int) $serviceOrderSummary['active_orders']; ?></strong>
+                    <small><?php echo (int) $serviceOrderSummary['unpaid_active_orders']; ?> awaiting payment</small>
+                </article>
+                <article class="admin-kpi-card">
+                    <span class="admin-kpi-label">Today's handovers</span>
+                    <strong><?php echo (int) $serviceOrderSummary['today_orders']; ?></strong>
+                    <small>Scheduled for today</small>
+                </article>
+                <article class="admin-kpi-card">
+                    <span class="admin-kpi-label">Delivered</span>
+                    <strong><?php echo (int) $serviceOrderSummary['delivered_orders']; ?></strong>
+                    <small><?php echo (int) $serviceOrderSummary['cancelled_orders']; ?> cancelled</small>
+                </article>
+                <article class="admin-kpi-card">
+                    <span class="admin-kpi-label">Estimated revenue</span>
+                    <strong>THB <?php echo number_format((float) $serviceOrderSummary['estimated_revenue']); ?></strong>
+                    <small>Across non-cancelled orders</small>
+                </article>
+            </div>
+
+            <div class="admin-recent-orders">
+                <div class="admin-overview-head admin-overview-head--compact">
+                    <h3>Recent service orders</h3>
+                    <a href="admin_orders.php?filter=all">View all</a>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Handover</th>
+                                <th>Scheduled</th>
+                                <th>Status</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($recentServiceOrders)): ?>
+                                <tr><td colspan="8" class="admin-table-empty">No service orders yet.</td></tr>
+                            <?php else: ?>
+                                <?php foreach ($recentServiceOrders as $order): ?>
+                                    <?php
+                                    $isCancelled = $order['order_status'] === 'Cancelled';
+                                    $isClosed = in_array($order['order_status'], ['Delivered', 'Cancelled'], true);
+                                    $statusClass = $isCancelled ? 'is-cancelled' : ($isClosed ? 'is-closed' : 'is-open');
+                                    ?>
+                                    <tr>
+                                        <td><span class="order-reference"><?php echo e($order['order_reference']); ?></span></td>
+                                        <td><?php echo e($order['username']); ?></td>
+                                        <td><?php echo e($order['service_name']); ?></td>
+                                        <td><?php echo $order['fulfillment_type'] === 'pickup_delivery' ? 'Pickup & delivery' : 'Drop off'; ?></td>
+                                        <td><?php echo date('M j, g:i A', strtotime((string) $order['scheduled_at'])); ?></td>
+                                        <td><span class="order-status <?php echo $statusClass; ?>"><?php echo e($order['status_label']); ?></span></td>
+                                        <td>THB <?php echo number_format((float) $order['price_estimate']); ?></td>
+                                        <td><a class="admin-table-link" href="admin_orders.php?filter=all#order-<?php echo rawurlencode((string) $order['order_reference']); ?>">Open</a></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
         <section id="machines" class="detail-section">
             <h2>Machine statistics</h2>

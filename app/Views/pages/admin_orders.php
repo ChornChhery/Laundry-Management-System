@@ -74,14 +74,14 @@ $tabs = [
         <?php else: ?>
             <div class="order-queue">
                 <?php foreach ($orders as $order): ?>
-                    <article class="order-card" data-reference="<?php echo e($order['order_reference']); ?>">
+                    <article class="order-card" id="order-<?php echo e($order['order_reference']); ?>" data-reference="<?php echo e($order['order_reference']); ?>">
                         <div class="order-card-head">
                             <div>
                                 <span class="order-reference"><?php echo e($order['order_reference']); ?></span>
                                 <h2><?php echo e($order['service_name']); ?></h2>
                                 <p><?php echo e($order['username']); ?> · <?php echo $order['fulfillment_type'] === 'pickup_delivery' ? 'Pickup & delivery' : 'Drop off at store'; ?></p>
                             </div>
-                            <span class="order-status <?php echo in_array($order['order_status'], ['Delivered', 'Cancelled'], true) ? 'is-closed' : 'is-open'; ?>">
+                            <span class="order-status <?php echo $order['order_status'] === 'Cancelled' ? 'is-cancelled' : (in_array($order['order_status'], ['Delivered'], true) ? 'is-closed' : 'is-open'); ?>">
                                 <?php echo e($order['status_label']); ?>
                             </span>
                         </div>
