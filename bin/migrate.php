@@ -156,6 +156,12 @@ if ($filled) {
     $say("Filled amount for {$filled} old booking(s)");
 }
 
+// 2b. users.is_active (admin can disable accounts) ---------------------------------
+if (!$columnExists('users', 'is_active')) {
+    $db->exec('ALTER TABLE users ADD COLUMN `is_active` tinyint(1) NOT NULL DEFAULT 1');
+    $say('Added users.is_active');
+}
+
 // 3. Cascading renames -----------------------------------------------------------
 if ($fkRule('bookings', 'bookings_ibfk_2') !== 'CASCADE') {
     if ($fkRule('bookings', 'bookings_ibfk_2') !== null) {

@@ -23,7 +23,7 @@ $tabs = [
         <nav class="nav-menu" id="primary-nav" aria-label="Primary">
             <a href="dashboard.php">Home</a>
             <a href="admin.php#machines">Machines</a>
-            <a href="admin.php#users">Users</a>
+            <a href="admin_users.php">Users</a>
             <a href="admin_orders.php" aria-current="page">Orders</a>
             <a href="admin.php#reports">Reports</a>
         </nav>

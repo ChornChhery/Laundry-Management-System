@@ -1,5 +1,5 @@
 <#
-  Jamoon Laundry - update to v2
+  Jamoon Laundry - updater (v2, v3, ...)
   ---------------------------------------------------------------
   1. Backs up D:\Laundry-Management-System (full copy, images included)
   2. Copies the v2 code from the zip over it (your images, uploads and .freebuff stay)
@@ -16,7 +16,7 @@
 #>
 param(
     [string]$ProjectPath = 'D:\Laundry-Management-System',
-    [string]$ZipPath = (Join-Path $PSScriptRoot 'Laundry-Management-System-v2.zip'),
+    [string]$ZipPath = '',
     [switch]$ResetDatabase,
     [switch]$SkipDocker
 )
@@ -29,8 +29,14 @@ function Warn($text) { Write-Host "    $text" -ForegroundColor Yellow }
 
 # --- Checks -------------------------------------------------------------------
 Step 'Checking paths'
+if (-not $ZipPath) {
+    # Use the newest Laundry-Management-System-v*.zip next to this script (handles "v3 (1).zip" too)
+    $latest = Get-ChildItem -Path $PSScriptRoot -Filter 'Laundry-Management-System-v*.zip' |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($latest) { $ZipPath = $latest.FullName }
+}
 if (-not (Test-Path $ProjectPath)) { throw "Project folder not found: $ProjectPath" }
-if (-not (Test-Path $ZipPath))     { throw "Zip not found: $ZipPath  (put it next to this script or pass -ZipPath)" }
+if (-not $ZipPath -or -not (Test-Path $ZipPath)) { throw "Zip not found: $ZipPath  (put it next to this script or pass -ZipPath)" }
 $ProjectPath = (Resolve-Path $ProjectPath).Path
 $ZipPath     = (Resolve-Path $ZipPath).Path
 Ok "Project: $ProjectPath"
@@ -119,4 +125,5 @@ Ok 'Open http://localhost:8000'
 Ok 'Admin:  admin@jamoon / jamoon&@jamoon   (change it on the Profile page)'
 Ok 'User:   user@test / password'
 Ok "Backup: $backup"
+Ok 'Tip: press Ctrl + F5 in the browser to load the new design'
 Write-Host ''

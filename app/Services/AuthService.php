@@ -56,6 +56,10 @@ class AuthService
             return ['ok' => false, 'message' => 'Invalid username or password'];
         }
 
+        if (isset($user['is_active']) && (int) $user['is_active'] !== 1) {
+            return ['ok' => false, 'message' => 'This account is disabled. Please contact the shop.'];
+        }
+
         $stored = (string) $user['password'];
         $info = password_get_info($stored);
         $isHash = ($info['algo'] ?? null) !== null && ($info['algo'] ?? 0) !== 0;

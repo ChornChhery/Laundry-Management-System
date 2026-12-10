@@ -17,7 +17,7 @@
             <?php if ($isAdmin): ?>
                 <a href="dashboard.php" aria-current="page">Home</a>
                 <a href="admin.php#machines">Machines</a>
-                <a href="admin.php#users">Users</a>
+                <a href="admin_users.php">Users</a>
                 <a href="admin_orders.php">Orders</a>
                 <a href="admin.php#reports">Reports</a>
             <?php else: ?>
@@ -194,7 +194,7 @@
             $displayName = $user['full_name'] ?: $user['username'];
             $hour = (int) date('G');
             $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
-            $hasActiveOrder = $activeServiceOrder !== null || $activeSelfBooking !== null;
+            $hasActiveOrder = $activeServiceOrder !== null;
             ?>
 
             <section class="home-hub" aria-labelledby="home-hub-title">
@@ -209,6 +209,43 @@
                         All orders
                     </a>
                 </div>
+
+                <?php if ($activeSelfBooking !== null):
+                    $isRunning = $activeSelfBooking['usage_status'] === 'In progress';
+                    $washSeconds = max(60, (int) $activeSelfBooking['washing_time'] * 60);
+                    $deadline = $isRunning
+                        ? strtotime((string) $activeSelfBooking['end_time'])
+                        : strtotime((string) $activeSelfBooking['booking_date']) + 30 * 60;
+                    $total = $isRunning ? $washSeconds : 30 * 60;
+                    $manageUrl = 'machine_status.php?machine=' . rawurlencode((string) $activeSelfBooking['machine_name'])
+                        . '&booking_reference=' . rawurlencode((string) $activeSelfBooking['booking_reference']);
+                ?>
+                    <div class="live-card" data-deadline="<?php echo (int) $deadline; ?>" data-total="<?php echo (int) $total; ?>" data-now="<?php echo time(); ?>">
+                        <div class="live-card-top">
+                            <span class="live-card-label">Your laundry · <?php echo e($activeSelfBooking['machine_name']); ?> · <?php echo e((string) (float) $activeSelfBooking['capacity']); ?> kg</span>
+                            <span class="live-card-chip"><?php echo $isRunning ? 'Washing' : 'Reserved'; ?></span>
+                        </div>
+                        <p class="live-card-time"><span data-countdown>--:--</span> <small><?php echo $isRunning ? 'left' : 'to start'; ?></small></p>
+                        <div class="live-card-bar" aria-hidden="true"><span data-progress style="width:0%"></span></div>
+                        <a href="<?php echo e($manageUrl); ?>"><?php echo $isRunning ? 'View status' : 'Start or cancel'; ?> &rarr;</a>
+                    </div>
+                    <script>
+                    (function () {
+                        var card = document.currentScript.previousElementSibling;
+                        var deadline = +card.dataset.deadline, total = +card.dataset.total;
+                        var skew = Date.now() / 1000 - (+card.dataset.now);
+                        var out = card.querySelector('[data-countdown]'), bar = card.querySelector('[data-progress]');
+                        function tick() {
+                            var left = Math.max(0, Math.round(deadline - (Date.now() / 1000 - skew)));
+                            var m = Math.floor(left / 60), s = left % 60;
+                            out.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+                            bar.style.width = Math.min(100, 100 * (1 - left / total)) + '%';
+                            if (left === 0) { clearInterval(timer); setTimeout(function () { location.reload(); }, 3000); }
+                        }
+                        var timer = setInterval(tick, 1000); tick();
+                    })();
+                    </script>
+                <?php endif; ?>
 
                 <div class="home-actions">
                     <a class="home-action-card" href="#machine-finder">
@@ -249,17 +286,6 @@
                             </div>
                         <?php endif; ?>
 
-                        <?php if ($activeSelfBooking !== null): ?>
-                            <div class="active-order-card">
-                                <span class="active-order-icon material-icons" aria-hidden="true">local_laundry_service</span>
-                                <div class="active-order-copy">
-                                    <span class="eyebrow">Self-service</span>
-                                    <h3><?php echo e($activeSelfBooking['machine_name']); ?></h3>
-                                    <p><?php echo e($activeSelfBooking['usage_status']); ?> · Booked <?php echo date('D, M j · g:i A', strtotime((string) $activeSelfBooking['booking_date'])); ?></p>
-                                </div>
-                                <a class="track-link" href="machine_status.php?machine=<?php echo rawurlencode((string) $activeSelfBooking['machine_name']); ?>&booking_reference=<?php echo rawurlencode((string) $activeSelfBooking['booking_reference']); ?>">Manage wash</a>
-                            </div>
-                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
 

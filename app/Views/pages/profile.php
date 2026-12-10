@@ -16,7 +16,7 @@
             <nav class="nav-menu" id="primary-nav" aria-label="Primary">
                 <a href="dashboard.php">Dashboard</a>
                 <a href="admin.php#machines">Machines</a>
-                <a href="admin.php#users">Users</a>
+                <a href="admin_users.php">Users</a>
                 <a href="admin.php#reports">Reports</a>
             </nav>
             <div class="profile-section">

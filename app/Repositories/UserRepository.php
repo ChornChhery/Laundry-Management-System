@@ -77,6 +77,58 @@ class UserRepository
         }
     }
 
+    /** Every account with booking/order totals, for the admin Users page. */
+    public function allWithStats(): array
+    {
+        return $this->db->query(
+            "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.role, u.is_active,
+                    u.profile_picture, u.created_at,
+                    (SELECT COUNT(*) FROM bookings b WHERE b.username = u.username) AS bookings,
+                    (SELECT COUNT(*) FROM service_orders o WHERE o.username = u.username) AS orders,
+                    (SELECT COALESCE(SUM(b.amount), 0) FROM bookings b
+                      WHERE b.username = u.username AND b.usage_status = 'Completed')
+                  + (SELECT COALESCE(SUM(o.price_estimate), 0) FROM service_orders o
+                      WHERE o.username = u.username AND o.payment_status = 'paid') AS spent,
+                    GREATEST(
+                        COALESCE((SELECT MAX(b.booking_date) FROM bookings b WHERE b.username = u.username), '1970-01-02'),
+                        COALESCE((SELECT MAX(o.created_at) FROM service_orders o WHERE o.username = u.username), '1970-01-02')
+                    ) AS last_activity
+             FROM users u
+             ORDER BY u.role = 'admin' DESC, u.created_at DESC"
+        )->fetchAll();
+    }
+
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    public function setRole(int $id, string $role): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET role = ? WHERE id = ?');
+        $stmt->execute([$role, $id]);
+    }
+
+    public function setActive(int $id, bool $active): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET is_active = ? WHERE id = ?');
+        $stmt->execute([$active ? 1 : 0, $id]);
+    }
+
+    public function setPasswordById(int $id, string $hash): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET password = ? WHERE id = ?');
+        $stmt->execute([$hash, $id]);
+    }
+
+    public function countActiveAdmins(): int
+    {
+        return (int) $this->db->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1")->fetchColumn();
+    }
+
     public function countNonAdmin(): int
     {
         return (int) $this->db

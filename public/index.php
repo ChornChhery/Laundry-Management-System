@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\AdminController;
 use App\Controllers\AdminOrderController;
+use App\Controllers\AdminUserController;
 use App\Controllers\AuthController;
 use App\Controllers\BookingController;
 use App\Controllers\DashboardController;
@@ -42,6 +43,7 @@ $router->add(['GET', 'POST'], ['/history.php', '/history'], [HistoryController::
 $router->add(['GET', 'POST'], ['/profile.php', '/profile'], [ProfileController::class, 'index']);
 $router->add(['GET', 'POST'], ['/admin.php', '/admin'], [AdminController::class, 'index']);
 $router->add(['GET', 'POST'], ['/admin_orders.php', '/admin_orders'], [AdminOrderController::class, 'index']);
+$router->add(['GET', 'POST'], ['/admin_users.php', '/admin_users'], [AdminUserController::class, 'index']);
 // Nested URL would break the relative links/assets in the views, so send it to the flat route.
 $router->add(['GET'], ['/admin/orders'], static function (): void {
     header('Location: /admin_orders.php', true, 302);

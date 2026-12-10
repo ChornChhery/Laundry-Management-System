@@ -1,3 +1,25 @@
+# Changes in v3 (December 2026)
+
+## New design (clean white)
+- New `public/assets/css/jamoon-theme.css`, loaded last on every page by `App\Core\View`.
+  It re-skins the whole app through the shared tokens: white background, one blue accent
+  (#2563EB), Inter font, flat cards with light borders, 44px touch targets.
+- Fixed status colours everywhere: green = Available, amber = Reserved/Waiting,
+  blue = In use, gray = Out of service.
+- Phones get a bottom navigation bar on every logged-in page
+  (customers: Home, Book, Pickup, Orders, Profile; admins: Home, Users, Orders, Reports, Profile).
+- Home: a blue "live laundry" card with a real countdown (30-minute start window, or wash
+  time left) and progress bar, replacing the small self-service row.
+
+## Admin user management (`/admin_users.php`)
+- List of every account with role, status, bookings, orders, money spent and join date.
+- Search plus role / status filters.
+- Make admin / make customer, reset password, disable / enable account.
+- Safety: you can't demote or disable yourself, and the last active admin can't be removed.
+- Disabled accounts are logged out on their next page load and can't log in.
+  Role changes take effect immediately (the session re-checks the account each request).
+- New column `users.is_active` (added by `bin/migrate.php`).
+
 # Changes in v2 (December 2026)
 
 Everything below was tested against PHP 8.3 + MariaDB with the bundled SQL.
