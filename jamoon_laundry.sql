@@ -131,7 +131,7 @@ CREATE TABLE `washing_machines` (
   `machine_name` varchar(100) NOT NULL,
   `serial_number` varchar(50) NOT NULL,
   `machine_images` varchar(255) NOT NULL,
-  `status` enum('Available','Waiting','In progress','Incomplete','Completed','Empty','Out of service','In use') DEFAULT 'Available'
+  `status` enum('Available','Waiting','In progress','Incomplete','Completed','Empty','Out of service','In use','Removed') DEFAULT 'Available'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

@@ -81,6 +81,15 @@ class DashboardController
         $activeServiceOrder = null;
         $recentServiceOrders = [];
 
+        if ($isAdmin && Request::get('legacy') === null) {
+            View::render('admin_dashboard', [
+                'user'     => (new UserRepository())->findByUsername((string) Auth::username()),
+                'overview' => (new StatsRepository())->adminOverview(),
+                'serviceTypes' => array_column((new ServiceOrderService())->serviceTypes(), 'name', 'code'),
+            ]);
+            return;
+        }
+
         if ($isAdmin) {
             $summary = (new StatsRepository())->dashboardSummary();
             $revenue = $summary['revenue'];

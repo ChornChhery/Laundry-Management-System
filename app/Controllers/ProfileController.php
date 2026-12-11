@@ -48,6 +48,22 @@ class ProfileController
                     throw new Exception('Username must be 3-50 characters: letters, numbers, @ . _ - only.');
                 }
 
+                $fullName = trim((string) Request::post('full_name', ''));
+                $phone = trim((string) Request::post('phone', ''));
+                $email = trim((string) Request::post('email', ''));
+                if (strlen($fullName) > 255) {
+                    throw new Exception('Name is too long.');
+                }
+                if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{6,20}$/', $phone)) {
+                    throw new Exception('Please enter a valid phone number.');
+                }
+                if ($email !== '' && (strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+                    throw new Exception('Please enter a valid email address.');
+                }
+                if (Request::post('full_name') !== null) {
+                    $users->updateContact($username, $fullName ?: null, $phone ?: null, $email ?: null);
+                }
+
                 if ($newPassword !== '') {
                     if (strlen($newPassword) < AuthService::MIN_PASSWORD) {
                         throw new Exception('Password must be at least 6 characters.');

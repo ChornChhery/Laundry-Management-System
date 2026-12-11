@@ -26,10 +26,11 @@ class View
             return is_file($full) ? '?v=' . filemtime($full) : '';
         };
 
-        $style = '<link rel="stylesheet" href="/assets/css/app-refresh.css' . $assetVersion('/assets/css/app-refresh.css') . '">' . "\n    "
+        $style = '<link rel="stylesheet" href="/assets/css/fonts.css' . $assetVersion('/assets/css/fonts.css') . '">' . "\n    "
+            . '<link rel="stylesheet" href="/assets/css/app-refresh.css' . $assetVersion('/assets/css/app-refresh.css') . '">' . "\n    "
             . '<link rel="stylesheet" href="/assets/css/responsive.css' . $assetVersion('/assets/css/responsive.css') . '">' . "\n    "
-            . '<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">' . "\n    "
-            . '<link rel="stylesheet" href="/assets/css/jamoon-theme.css' . $assetVersion('/assets/css/jamoon-theme.css') . '">';
+            . '<link rel="stylesheet" href="/assets/css/jamoon-theme.css' . $assetVersion('/assets/css/jamoon-theme.css') . '">' . "\n    "
+            . '<link rel="stylesheet" href="/assets/css/jamoon-ui.css' . $assetVersion('/assets/css/jamoon-ui.css') . '">';
         $script = '<script src="/assets/js/app-shell.js' . $assetVersion('/assets/js/app-shell.js') . '" defer></script>' . "\n    " . '<script>(function(){var m=document.querySelector(\'meta[name="csrf-token"]\');if(!m){return;}var f=window.fetch;window.fetch=function(input,init){init=init||{};var method=(init.method||"GET").toUpperCase();if(method==="POST"){init.headers=new Headers(init.headers||{});init.headers.set("X-CSRF-Token",m.getAttribute("content"));}return f.call(this,input,init);};})();</script>';
 
         if (stripos($html, '<head>') !== false) {
@@ -61,11 +62,11 @@ class View
     {
         $items = Auth::isAdmin()
             ? [
-                ['dashboard.php', 'home', 'Home', ['dashboard']],
-                ['admin_users.php', 'group', 'Users', ['admin_users']],
+                ['dashboard.php', 'space_dashboard', 'Dashboard', ['admin_dashboard', 'dashboard']],
+                ['admin_machines.php', 'local_laundry_service', 'Machines', ['admin_machines']],
                 ['admin_orders.php', 'receipt_long', 'Orders', ['admin_orders']],
+                ['admin_users.php', 'group', 'Users', ['admin_users']],
                 ['admin.php', 'insights', 'Reports', ['admin']],
-                ['profile.php', 'person', 'Profile', ['profile']],
             ]
             : [
                 ['dashboard.php', 'home', 'Home', ['dashboard']],

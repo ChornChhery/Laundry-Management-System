@@ -129,6 +129,12 @@ class UserRepository
         return (int) $this->db->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1")->fetchColumn();
     }
 
+    public function updateContact(string $username, ?string $fullName, ?string $phone, ?string $email): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET full_name = ?, phone = ?, email = ? WHERE username = ?');
+        $stmt->execute([$fullName, $phone, $email, $username]);
+    }
+
     public function countNonAdmin(): int
     {
         return (int) $this->db

@@ -1,3 +1,43 @@
+# Changes in v4 (December 2026)
+
+## Customer pages rebuilt
+- **Home** (`app/Views/partials/user_home.php`): greeting, live countdown card, active pickup
+  order, two clear choices (wash yourself / we wash it), "How it works" for new customers,
+  machine grid with filter chips (free now, by size) and sort (price, speed, size).
+  Busy machines show "free in X min"; your own machine shows "Manage".
+- **Booking flow**: Choose → Confirm → Start → Done with a progress bar on every step.
+  `booking.php` is a one-tap confirm page; `machine_status.php` shows a big ring timer
+  (30-minute hold, then wash countdown), Start / Cancel buttons and a Done screen.
+- **My orders** (`history.php`): one list for machine washes and pickups, tabs + status chips.
+- **Profile**: photo preview, name / phone / email (new, saved to the database), password
+  section, big Log out button.
+- Shared header partial `app/Views/partials/user_header.php`.
+
+## Admin rebuilt
+- New admin layout with a sidebar (desktop) and bottom bar (phone):
+  Dashboard, Machines, Orders, Users, Reports.
+- **Dashboard** (`dashboard.php` for admins): revenue today vs yesterday, machines in use,
+  open/unpaid pickup orders, customers; live machine board with countdowns; 7-day revenue
+  chart; open pickup orders table; recent activity. Refreshes every minute.
+  (The old admin home is still at `dashboard.php?legacy=1`.)
+- **Machines** (`admin_machines.php`): searchable table, add / edit (with photo),
+  out of service / back in service, remove.
+- "Remove" now archives a machine (new status `Removed`) instead of only taking it out of
+  service; its booking history is kept.
+
+## Fixes
+- Icons were drawn in the corner of their boxes: the icon font CSS loaded after the page CSS
+  and overrode it. Fonts are now self-hosted and load first.
+- "Schedule pickup" card text was white on light blue (unreadable).
+- Elements with the `hidden` attribute were still shown on some pages.
+
+## Speed
+- PHP OPcache enabled (`php-performance.ini`): PHP no longer re-reads and re-compiles every
+  file on every click. This matters most on Windows, where Docker reads `D:\` slowly.
+- Gzip compression and browser caching for CSS, JS, images and fonts (`public/.htaccess`).
+- No more external requests: Inter, Material Icons, Font Awesome and Chart.js are served from
+  `public/assets/` instead of Google / CDNs.
+
 # Changes in v3 (December 2026)
 
 ## New design (clean white)

@@ -67,7 +67,8 @@ class BookingController
         $bookingService->expire();
 
         $user = (new UserRepository())->findByUsername((string) Auth::username());
+        $activeBooking = (new \App\Repositories\BookingRepository())->activeForUser((string) Auth::username());
 
-        View::render('booking', compact('machine', 'user'));
+        View::render('booking', compact('machine', 'user', 'activeBooking'));
     }
 }

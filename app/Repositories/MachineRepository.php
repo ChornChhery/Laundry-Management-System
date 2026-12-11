@@ -21,15 +21,17 @@ class MachineRepository
         $order = $isAdmin ? 'w.machine_name ASC' : 'm.capacity ASC';
         // Admins also see "Out of service" machines so they can put them back in service.
         $visible = $isAdmin
-            ? "w.status IS NOT NULL AND w.status <> ''"
-            : "w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL";
+            ? "w.status IS NOT NULL AND w.status NOT IN ('', 'Removed')"
+            : "w.status NOT IN ('Out of service', 'Removed', '') AND w.status IS NOT NULL";
         $sql = "SELECT
                     w.*,
                     m.capacity,
                     m.price_per_use,
                     m.washing_time,
                     b.start_time,
-                    b.end_time
+                    b.end_time,
+                    b.booking_date,
+                    b.username AS booked_by
                 FROM washing_machines w
                 JOIN machine_types m ON w.serial_number = m.serial_number
                 LEFT JOIN bookings b ON w.machine_name = b.machine_name
@@ -75,7 +77,7 @@ class MachineRepository
             JOIN machine_types m ON w.serial_number = m.serial_number
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
                 AND b.usage_status IN ('Waiting', 'In progress')
-            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
+            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', 'Removed', '') AND w.status IS NOT NULL
             ORDER BY b.booking_date DESC
             LIMIT 1"
         );
@@ -113,7 +115,7 @@ class MachineRepository
             JOIN machine_types m ON w.serial_number = m.serial_number
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
                 AND b.usage_status IN ('Waiting', 'In progress')
-            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL
+            WHERE w.machine_name = ? AND w.status NOT IN ('Out of service', 'Removed', '') AND w.status IS NOT NULL
             ORDER BY b.booking_date DESC
             LIMIT 1"
         );
@@ -189,7 +191,7 @@ class MachineRepository
 
     public function softDelete(string $machineName): void
     {
-        $stmt = $this->db->prepare("UPDATE washing_machines SET status = 'Out of service' WHERE machine_name = ?");
+        $stmt = $this->db->prepare("UPDATE washing_machines SET status = 'Removed' WHERE machine_name = ?");
         $stmt->execute([$machineName]);
     }
 

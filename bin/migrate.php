@@ -162,6 +162,17 @@ if (!$columnExists('users', 'is_active')) {
     $say('Added users.is_active');
 }
 
+// 2c. 'Removed' machine status (archived machines, hidden everywhere) ------------------
+$col = $db->query("SHOW COLUMNS FROM washing_machines LIKE 'status'")->fetch();
+if ($col && strpos((string) $col['Type'], "'Removed'") === false) {
+    $db->exec(
+        "ALTER TABLE washing_machines MODIFY `status`
+         enum('Available','Waiting','In progress','Incomplete','Completed','Empty','Out of service','In use','Removed')
+         DEFAULT 'Available'"
+    );
+    $say("Added 'Removed' machine status");
+}
+
 // 3. Cascading renames -----------------------------------------------------------
 if ($fkRule('bookings', 'bookings_ibfk_2') !== 'CASCADE') {
     if ($fkRule('bookings', 'bookings_ibfk_2') !== null) {

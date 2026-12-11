@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
+use App\Repositories\BookingRepository;
 use App\Repositories\MachineRepository;
 use App\Repositories\UserRepository;
 use App\Services\BookingService;
@@ -79,14 +80,32 @@ class MachineStatusController
         }
 
         $bookingService->expire();
+        if (!$machineName) {
+            Response::redirect('dashboard.php');
+        }
+        $machine = $machineRepo->liveDetails((string) $machineName);
 
-        $user = (new UserRepository())->findByUsername((string) Auth::username());
+        // This user's booking for the page: by reference, else their active one on this machine.
+        $me = (string) Auth::username();
+        $bookings = new BookingRepository();
+        $booking = null;
+        if ($bookingReference) {
+            $booking = $bookings->findForUser((string) $bookingReference, $me);
+        }
+        if ($booking === null) {
+            $active = $bookings->activeForUser($me);
+            if ($active !== null && $active['machine_name'] === $machineName) {
+                $booking = $bookings->findForUser((string) $active['booking_reference'], $me);
+            }
+        }
+
+        $user = (new UserRepository())->findByUsername($me);
 
         View::render('machine_status', [
-            'machine'           => $machine,
-            'user'              => $user,
-            'bookingReference'  => $bookingReference,
-            'booking_reference' => $bookingReference,
+            'machine' => $machine,
+            'booking' => $booking,
+            'user'    => $user,
+            'isNew'   => Request::get('new') === '1',
         ]);
     }
 }

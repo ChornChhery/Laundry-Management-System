@@ -1,3 +1,4 @@
+<?php $adminActive = 'users'; $adminTitle = 'Users'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,31 +7,8 @@
     <title>Users - Jamoon Laundry</title>
     <link rel="icon" href="assets/images/logo.png">
 </head>
-<body class="page-admin page-admin-users">
-    <header class="header">
-        <div class="logo">
-            <img src="assets/images/logo.png" alt="Jamoon Laundry">
-        </div>
-        <nav class="nav-menu" id="primary-nav" aria-label="Primary">
-            <a href="dashboard.php">Home</a>
-            <a href="admin.php#machines">Machines</a>
-            <a href="admin_users.php" aria-current="page">Users</a>
-            <a href="admin_orders.php">Orders</a>
-            <a href="admin.php#reports">Reports</a>
-        </nav>
-        <div class="profile-section">
-            <a class="profile-image" href="profile.php" aria-label="Open profile">
-                <img src="<?php echo e(!empty($user['profile_picture']) ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-            </a>
-            <div class="profile-info">
-                <span class="username"><?php echo e($me); ?></span>
-                <a href="index.php?logout=true" class="logout-link">Logout</a>
-            </div>
-        </div>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
-            <span class="nav-toggle-icon" aria-hidden="true"></span>
-        </button>
-    </header>
+<body class="page-admin page-admin-users page-admin-app">
+    <?php require APP_PATH . '/Views/partials/admin_shell_start.php'; ?>
 
     <main class="admin-users">
         <div class="admin-users-head">
@@ -194,5 +172,6 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeReset(); } });
     </script>
+<?php require APP_PATH . '/Views/partials/admin_shell_end.php'; ?>
 </body>
 </html>

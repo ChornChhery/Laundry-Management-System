@@ -26,6 +26,10 @@ docker compose exec web php bin/migrate.php
 
 `bin/migrate.php` is safe to run many times. See `CHANGES.md` for what changed.
 
+**Still slow on Windows?** Docker reads files on `D:\` through a slow bridge. For the fastest
+setup, keep the project inside WSL (e.g. `\\wsl$\Ubuntu\home\<you>\Laundry-Management-System`)
+and run `docker compose up -d` from there.
+
 ---
 
 ## 1. TL;DR

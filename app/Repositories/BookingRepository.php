@@ -271,6 +271,24 @@ class BookingRepository
         }
     }
 
+    /** One booking of this user, with its machine details (for the wash screen). */
+    public function findForUser(string $reference, string $username): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT b.*, w.machine_images, m.capacity, m.price_per_use, m.washing_time,
+                    UNIX_TIMESTAMP(b.booking_date) AS booked_ts,
+                    UNIX_TIMESTAMP(b.start_time) AS start_ts,
+                    UNIX_TIMESTAMP(b.end_time) AS end_ts
+             FROM bookings b
+             JOIN washing_machines w ON w.machine_name = b.machine_name
+             JOIN machine_types m ON m.serial_number = w.serial_number
+             WHERE b.booking_reference = ? AND b.username = ?"
+        );
+        $stmt->execute([$reference, $username]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
     public function hasActiveForMachine(string $machineName): bool
     {
         $stmt = $this->db->prepare(

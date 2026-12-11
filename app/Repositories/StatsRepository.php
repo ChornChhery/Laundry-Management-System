@@ -15,6 +15,89 @@ class StatsRepository
         $this->db = Database::pdo();
     }
 
+    /** Everything the admin dashboard shows, in a handful of small queries. */
+    public function adminOverview(): array
+    {
+        $one = fn (string $sql) => $this->db->query($sql)->fetchColumn();
+
+        $selfToday = (float) $one(
+            "SELECT COALESCE(SUM(amount), 0) FROM bookings
+             WHERE DATE(booking_date) = CURDATE() AND usage_status IN ('Completed', 'In progress')"
+        );
+        $serviceToday = (float) $one(
+            "SELECT COALESCE(SUM(price_estimate), 0) FROM service_orders
+             WHERE payment_status = 'paid' AND DATE(updated_at) = CURDATE()"
+        );
+        $selfYesterday = (float) $one(
+            "SELECT COALESCE(SUM(amount), 0) FROM bookings
+             WHERE DATE(booking_date) = CURDATE() - INTERVAL 1 DAY AND usage_status IN ('Completed', 'In progress')"
+        );
+
+        // Revenue per day for the last 7 days (machine washes + paid pickup orders).
+        $days = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = date('Y-m-d', strtotime("-$i day"));
+            $days[$d] = ['date' => $d, 'self' => 0.0, 'service' => 0.0];
+        }
+        foreach ($this->db->query(
+            "SELECT DATE(booking_date) d, SUM(amount) s FROM bookings
+             WHERE booking_date >= CURDATE() - INTERVAL 6 DAY AND usage_status IN ('Completed', 'In progress')
+             GROUP BY DATE(booking_date)"
+        ) as $r) {
+            if (isset($days[$r['d']])) { $days[$r['d']]['self'] = (float) $r['s']; }
+        }
+        foreach ($this->db->query(
+            "SELECT DATE(created_at) d, SUM(price_estimate) s FROM service_orders
+             WHERE created_at >= CURDATE() - INTERVAL 6 DAY AND payment_status = 'paid'
+             GROUP BY DATE(created_at)"
+        ) as $r) {
+            if (isset($days[$r['d']])) { $days[$r['d']]['service'] = (float) $r['s']; }
+        }
+
+        $machines = $this->db->query(
+            "SELECT w.machine_name, w.status, m.capacity, m.washing_time,
+                    b.username AS booked_by, b.usage_status,
+                    UNIX_TIMESTAMP(b.booking_date) AS booked_ts, UNIX_TIMESTAMP(b.end_time) AS end_ts
+             FROM washing_machines w
+             JOIN machine_types m ON m.serial_number = w.serial_number
+             LEFT JOIN bookings b ON b.machine_name = w.machine_name AND b.usage_status IN ('Waiting', 'In progress')
+             WHERE w.status IS NOT NULL AND w.status NOT IN ('', 'Removed')
+             ORDER BY w.machine_name"
+        )->fetchAll();
+
+        $todayOrders = $this->db->query(
+            "SELECT order_reference, username, service_type, fulfillment_type, scheduled_at, order_status, payment_status, price_estimate
+             FROM service_orders
+             WHERE order_status NOT IN ('Delivered', 'Cancelled')
+             ORDER BY scheduled_at ASC
+             LIMIT 8"
+        )->fetchAll();
+
+        $activity = $this->db->query(
+            "(SELECT 'self' AS kind, booking_reference AS ref, username, machine_name AS title,
+                     usage_status AS status, COALESCE(amount, 0) AS amount, booking_date AS at
+              FROM bookings ORDER BY booking_date DESC LIMIT 8)
+             UNION ALL
+             (SELECT 'service', order_reference, username, service_type, order_status, price_estimate, created_at
+              FROM service_orders ORDER BY created_at DESC LIMIT 8)
+             ORDER BY at DESC LIMIT 8"
+        )->fetchAll();
+
+        return [
+            'revenueToday'     => $selfToday + $serviceToday,
+            'revenueYesterday' => $selfYesterday,
+            'bookingsToday'    => (int) $one("SELECT COUNT(*) FROM bookings WHERE DATE(booking_date) = CURDATE() AND usage_status <> 'Incomplete'"),
+            'openOrders'       => (int) $one("SELECT COUNT(*) FROM service_orders WHERE order_status NOT IN ('Delivered', 'Cancelled')"),
+            'unpaidOrders'     => (int) $one("SELECT COUNT(*) FROM service_orders WHERE payment_status = 'unpaid' AND order_status <> 'Cancelled'"),
+            'customers'        => (int) $one("SELECT COUNT(*) FROM users WHERE role <> 'admin'"),
+            'newCustomers'     => (int) $one("SELECT COUNT(*) FROM users WHERE role <> 'admin' AND created_at >= NOW() - INTERVAL 7 DAY"),
+            'week'             => array_values($days),
+            'machines'         => $machines,
+            'todayOrders'      => $todayOrders,
+            'activity'         => $activity,
+        ];
+    }
+
     public function dashboardSummary(): array
     {
         $revenue = $this->db->query(
@@ -42,7 +125,7 @@ class StatsRepository
 
     public function filteredChart(string $timeFilter, string $userFilter): array
     {
-        $where = ["w.status NOT IN ('Out of service', '') AND w.status IS NOT NULL"];
+        $where = ["w.status NOT IN ('Out of service', 'Removed', '') AND w.status IS NOT NULL"];
         $params = [];
 
         switch ($timeFilter) {
@@ -160,7 +243,7 @@ class StatsRepository
             FROM washing_machines w
             JOIN machine_types mt ON w.serial_number = mt.serial_number
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
-            WHERE w.status != 'Out of service'
+            WHERE w.status NOT IN ('Out of service', 'Removed')
             GROUP BY w.machine_name, w.status, mt.capacity, mt.price_per_use
             ORDER BY total_bookings DESC"
         )->fetchAll();
@@ -175,7 +258,7 @@ class StatsRepository
             FROM bookings b
             JOIN washing_machines w ON b.machine_name = w.machine_name
             JOIN machine_types mt ON w.serial_number = mt.serial_number
-            WHERE w.status != 'Out of service'
+            WHERE w.status NOT IN ('Out of service', 'Removed')
             GROUP BY DATE(b.booking_date)
             ORDER BY date DESC"
         )->fetchAll();
@@ -189,7 +272,7 @@ class StatsRepository
             FROM washing_machines w
             LEFT JOIN bookings b ON w.machine_name = b.machine_name
             LEFT JOIN machine_types mt ON w.serial_number = mt.serial_number
-            WHERE w.status != 'Out of service' AND b.booking_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+            WHERE w.status NOT IN ('Out of service', 'Removed') AND b.booking_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
             GROUP BY w.machine_name, DATE_FORMAT(b.booking_date, '%Y-%m')
             ORDER BY month, w.machine_name"
         )->fetchAll();

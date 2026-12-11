@@ -61,7 +61,8 @@ class HistoryController
                     ? 'machine_status.php?machine=' . rawurlencode((string) $booking['machine_name']) . '&booking_reference=' . rawurlencode((string) $booking['booking_reference'])
                     : 'track.php?type=self&reference=' . rawurlencode((string) $booking['booking_reference']),
                 'link_label'    => $isActive ? 'Manage booking' : 'View details',
-                'type_label'    => 'Self-service',
+                'type_label'    => 'Machine wash',
+                'price'         => (float) ($booking['amount'] ?? $booking['price_per_use']),
                 'filter_status' => $status,
             ];
         }
@@ -99,6 +100,7 @@ class HistoryController
                 'link'          => 'track.php?type=service&reference=' . rawurlencode((string) $order['order_reference']),
                 'link_label'    => 'Track order',
                 'type_label'    => $order['fulfillment_type'] === 'pickup_delivery' ? 'Pickup & delivery' : 'Drop-off',
+                'price'         => (float) $order['price_estimate'],
                 'filter_status' => $filterStatus,
             ];
         }

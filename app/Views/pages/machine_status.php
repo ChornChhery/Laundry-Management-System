@@ -1,347 +1,187 @@
+<?php
+$navActive = 'home';
+$state = $booking ? (string) $booking['usage_status'] : 'none';
+$machineName = (string) ($machine['machine_name'] ?? ($booking['machine_name'] ?? ''));
+$washSeconds = max(60, (int) ($booking['washing_time'] ?? $machine['washing_time'] ?? 1) * 60);
+$deadline = 0;
+$total = 1;
+if ($state === 'Waiting') {
+    $deadline = (int) $booking['booked_ts'] + 30 * 60;
+    $total = 30 * 60;
+} elseif ($state === 'In progress') {
+    $deadline = (int) $booking['end_ts'];
+    $total = $washSeconds;
+}
+$steps = ['Choose', 'Confirm', 'Start', 'Done'];
+$stepIndex = ['Waiting' => 2, 'In progress' => 3, 'Completed' => 4][$state] ?? 1;
+$machineFree = ($machine['status'] ?? '') === 'Available';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Machine Status - Jamoon Laundry</title>
+    <title><?php echo e($machineName); ?> - Jamoon Laundry</title>
     <link rel="icon" href="assets/images/logo.png">
 </head>
 <body class="page-machine-status">
-    <div id="overlay" class="overlay" style="display: none;"></div>
+    <?php require APP_PATH . '/Views/partials/user_header.php'; ?>
 
-    <header class="header">
-        <div class="logo">
-            <img src="assets/images/logo.png" alt="Jamoon Laundry">
-        </div>
-        <nav class="nav-menu" id="primary-nav" aria-label="Primary">
-            <a href="dashboard.php">Home</a>
-            <a href="service_booking.php">Book pickup</a>
-            <a href="about.php">About us</a>
-            <a href="about.php#contact">Contact us</a>
-            <a href="history.php">History</a>
-        </nav>
-        <div class="profile-section">
-            <a class="profile-image" href="profile.php" aria-label="Open profile">
-                <img src="<?php echo e($user['profile_picture'] ? 'assets/images/profiles/' . $user['profile_picture'] : 'assets/images/user.png'); ?>" alt="Profile">
-            </a>
-            <div class="profile-info">
-                <span class="username"><?php echo e($_SESSION['username']); ?></span>
-                <a href="index.php?logout=true" class="logout-link">Logout</a>
-            </div>
-        </div>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
-            <span class="nav-toggle-icon" aria-hidden="true"></span>
-        </button>
-    </header>
+    <main class="ux-page is-narrow">
+        <a class="ux-back" href="dashboard.php"><span class="material-icons" aria-hidden="true">arrow_back</span> Home</a>
 
-    <div class="booking-container">
-        <?php if ($machine): ?>
-            <?php
-            $statusClass = [
-                'Available' => 'status-available',
-                'Waiting' => 'status-in-use',
-                'In progress' => 'status-in-use',
-                'Incomplete' => 'status-incomplete',
-                'Completed' => 'status-completed',
-                'Out of service' => 'status-out-of-service',
-            ][$machine['status']] ?? 'status-muted';
-            ?>
-            <div class="page-topbar">
-                <a class="back-link" href="dashboard.php">Back to machines</a>
-            </div>
-            <div class="machine-details">
-                <div class="machine-image">
-                    <img src="<?php echo e($machine['machine_images']); ?>" alt="<?php echo e($machine['machine_name']); ?>">
+        <?php if ($booking): ?>
+            <ol class="ux-stepper" aria-label="Booking progress">
+                <?php foreach ($steps as $i => $label):
+                    $cls = $i < $stepIndex - 1 || ($state === 'Completed') ? 'is-done' : ($i === $stepIndex - 1 ? 'is-now' : '');
+                ?>
+                    <li class="<?php echo $cls; ?>"<?php echo $cls === 'is-now' ? ' aria-current="step"' : ''; ?>><?php echo $label; ?></li>
+                <?php endforeach; ?>
+            </ol>
+        <?php endif; ?>
+
+        <?php if ($isNew && $state === 'Waiting'): ?>
+            <div class="flash flash-success" role="status">Booked! <?php echo e($machineName); ?> is held for you for 30 minutes.</div>
+        <?php endif; ?>
+
+        <section class="ux-card">
+            <div class="ux-hero-machine">
+                <div class="ux-machine-media">
+                    <img src="<?php echo e((string) ($machine['machine_images'] ?? '')); ?>" alt="" onerror="this.remove()">
+                    <span class="material-icons" aria-hidden="true">local_laundry_service</span>
                 </div>
-                <div class="machine-info">
-                    <span class="machine-status <?php echo $statusClass; ?>"><?php echo e($machine['status']); ?></span>
-                    <h1><?php echo e($machine['machine_name']); ?></h1>
-                    <ul class="booking-facts">
-                        <li><span>Capacity</span><strong><?php echo e($machine['capacity']); ?> kg</strong></li>
-                        <li><span>Price</span><strong><?php echo e($machine['price_per_use']); ?> THB</strong></li>
-                        <li><span>Wash time</span><strong><?php echo e($machine['washing_time']); ?> min</strong></li>
-                    </ul>
-                    
-                    <?php if ($machine['booking_username'] === $_SESSION['username'] && $machine['usage_status'] === 'Waiting' && !$machine['start_time'] && $machine['remaining_minutes'] > 0): ?>
-                        <div id="bookingWindowTimer" class="timer-display">
-                            Time left: <span id="remainingBookingTime"><?php 
-                                $minutes = floor($machine['remaining_minutes']);
-                                echo sprintf('%2d', $minutes);
-                            ?></span> minutes
+                <div>
+                    <p class="ux-eyebrow">
+                        <?php echo [
+                            'Waiting' => 'Reserved for you',
+                            'In progress' => 'Washing',
+                            'Completed' => 'Finished',
+                            'Incomplete' => 'Booking released',
+                        ][$state] ?? ($machineFree ? 'Free now' : 'In use'); ?>
+                    </p>
+                    <h1><?php echo e($machineName); ?></h1>
+                    <p class="ux-muted">
+                        <?php echo e((string) (float) ($machine['capacity'] ?? $booking['capacity'] ?? 0)); ?> kg ·
+                        <?php echo (int) ($machine['washing_time'] ?? $booking['washing_time'] ?? 0); ?> min ·
+                        <?php echo e(number_format((float) ($booking['amount'] ?? $machine['price_per_use'] ?? 0))); ?> THB
+                    </p>
+                </div>
+            </div>
+
+            <?php if ($state === 'Waiting' || $state === 'In progress'): ?>
+                <div class="ux-timer" data-deadline="<?php echo $deadline; ?>" data-total="<?php echo $total; ?>" data-now="<?php echo time(); ?>">
+                    <div class="ux-ring <?php echo $state === 'Waiting' ? 'is-hold' : ''; ?>" style="--p:0">
+                        <div class="ux-ring-inner">
+                            <span class="ux-ring-time" data-countdown>--:--</span>
+                            <span class="ux-ring-label"><?php echo $state === 'Waiting' ? 'left to start' : 'until done'; ?></span>
                         </div>
-                        <button id="startWashing" 
-                                class="confirm-button"
-                                onclick="startWashingTimer(<?php echo e(json_encode((string) $machine['machine_name'])); ?>, <?php echo e(json_encode((string) ($machine['booking_reference'] ?? ''))); ?>)">
-                            Start washing
-                        </button>
-                        <button id="cancelBooking"
-                                type="button"
-                                class="cancel-button"
-                                onclick="cancelBooking(<?php echo e(json_encode((string) ($machine['booking_reference'] ?? ''))); ?>)">
-                            Cancel booking
-                        </button>
-                    <?php elseif ($machine['usage_status'] === 'In progress'): ?>
-                        <div class="machine-timer">
-                            <p class="status-text">Washing in progress</p>
-                            <p class="timer-text">Time left: <span id="remainingTime"><?php 
-                                $minutes = floor($machine['remaining_minutes']);
-                                echo sprintf('%2d', $minutes);
-                            ?> </span></p>
-                        </div>
-                    <?php elseif ($machine['status'] === 'Available' && $machine['usage_status'] !== 'In progress'): ?>
-                        <div class="machine-timer">
-                            <p class="status-text">Available</p>
-                            <button onclick="window.location.href='booking.php?machine=<?php echo urlencode($machine['machine_name']); ?>';" class="confirm-button">Book again</button>
-                        </div>
-                    <?php else: ?>
-                        <div class="machine-timer">
-                            <p class="status-text"><?php echo e($machine['status']); ?></p>
-                            <?php if ($machine['remaining_minutes'] > 0): ?>
-                                <p class="timer-text">Time left: <span id="remainingTime"><?php 
-                                    $minutes = floor($machine['remaining_minutes']);
-                                    echo sprintf('%2d', $minutes);
-                                ?></span></p>
-                            <?php endif; ?>
-                        </div>
+                    </div>
+                    <?php if ($state === 'In progress'): ?>
+                        <p class="ux-muted">Ready at <strong><?php echo date('g:i A', (int) $booking['end_ts']); ?></strong>. You can leave this page — the countdown is on your home screen too.</p>
                     <?php endif; ?>
                 </div>
-            </div>
-        <?php else: ?>
-            <div class="error-message">
-                <h1>Washing machine not found</h1>
-                <button onclick="location.href='dashboard.php'" class="return-button">Back to home</button>
-            </div>
-        <?php endif; ?>
-    </div>
+            <?php endif; ?>
 
-<script>
-const BOOKING_WINDOW = 30 * 60; 
-const RESET_WINDOW = 2 * 60; 
+            <?php if ($state === 'Waiting'): ?>
+                <ol class="ux-how" style="list-style:none;margin:0;display:flex;flex-direction:column;gap:10px">
+                    <li style="display:flex;gap:10px"><span class="ux-step">1</span><span>Go to <strong><?php echo e($machineName); ?></strong> and load your clothes.</span></li>
+                    <li style="display:flex;gap:10px"><span class="ux-step">2</span><span>Pay <strong><?php echo e(number_format((float) $booking['amount'])); ?> THB</strong> at the counter.</span></li>
+                    <li style="display:flex;gap:10px"><span class="ux-step">3</span><span>Tap <strong>Start washing</strong> below.</span></li>
+                </ol>
+                <div id="actionError" class="ux-error" role="alert" hidden></div>
+                <button type="button" class="ux-btn is-big" id="startBtn">
+                    <span class="material-icons" aria-hidden="true">play_arrow</span> Start washing
+                </button>
+                <button type="button" class="ux-btn is-danger" id="cancelBtn">Cancel booking</button>
 
+            <?php elseif ($state === 'Completed'): ?>
+                <div class="ux-timer">
+                    <div class="ux-ring is-done" style="--p:100">
+                        <div class="ux-ring-inner">
+                            <span class="material-icons" style="font-size:56px;color:#16a34a" aria-hidden="true">check_circle</span>
+                            <span class="ux-ring-label">Wash complete</span>
+                        </div>
+                    </div>
+                    <p><strong>Your laundry is ready.</strong> Please collect it so the next customer can use the machine.</p>
+                </div>
+                <div class="ux-actions-row">
+                    <a class="ux-btn is-outline" href="dashboard.php">Home</a>
+                    <a class="ux-btn" href="dashboard.php#machine-finder">Book again</a>
+                </div>
 
-if (document.querySelector('.status-text')?.textContent === 'Available') {
-    
-    setTimeout(() => {
-        window.location.href = 'booking.php?machine=<?php echo urlencode((string) ($machine['machine_name'] ?? '')); ?>';
-    }, 1000); 
-}
+            <?php elseif ($state === 'Incomplete'): ?>
+                <div class="ux-note">
+                    <span class="material-icons" aria-hidden="true">info</span>
+                    <span>This booking was cancelled or not started within 30 minutes, so the machine was released. You were not charged.</span>
+                </div>
+                <a class="ux-btn" href="dashboard.php#machine-finder">Book a machine</a>
 
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('startWashing')) {
-        startBookingWindowTimer();
-    } else if (document.getElementById('remainingTime')) {
-        startWashingCountdown();
-    }
-    
-    
-    setInterval(checkMachineStatus, 15000);
-});
+            <?php elseif ($state === 'none'): ?>
+                <?php if ($machineFree): ?>
+                    <a class="ux-btn is-big" href="booking.php?machine=<?php echo rawurlencode($machineName); ?>">Book this machine</a>
+                <?php else: ?>
+                    <div class="ux-note is-info">
+                        <span class="material-icons" aria-hidden="true">hourglass_top</span>
+                        <span>Someone is using this machine right now. Pick another free machine or check back soon.</span>
+                    </div>
+                    <a class="ux-btn" href="dashboard.php#machine-finder">See free machines</a>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+    </main>
 
-function startBookingWindowTimer() {
-    const timerDisplay = document.getElementById('bookingWindowTimer');
-    const startButton = document.getElementById('startWashing');
-    const bookingStartTime = <?php echo $machine['booking_timestamp'] ?? 'Math.floor(Date.now() / 1000)'; ?>;
-    const bookingEndTime = bookingStartTime + BOOKING_WINDOW;
-
-    const bookingInterval = setInterval(() => {
-        const currentTime = Math.floor(Date.now() / 1000);
-        const timeLeft = Math.max(bookingEndTime - currentTime, 0);
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        
-        if (timeLeft > 0) {
-            timerDisplay.textContent = `Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
-        } else {
-            timerDisplay.textContent = `Time left: 00 : 00 minutes`;
+    <script>
+    (function () {
+        var timer = document.querySelector('.ux-timer[data-deadline]');
+        if (timer) {
+            var deadline = +timer.dataset.deadline, total = +timer.dataset.total;
+            var skew = Date.now() / 1000 - (+timer.dataset.now);
+            var ring = timer.querySelector('.ux-ring'), out = timer.querySelector('[data-countdown]');
+            var tick = function () {
+                var left = Math.max(0, Math.round(deadline - (Date.now() / 1000 - skew)));
+                var m = Math.floor(left / 60), s = left % 60;
+                out.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+                ring.style.setProperty('--p', Math.min(100, 100 * (1 - left / total)).toFixed(1));
+                if (left === 0) { clearInterval(id); setTimeout(function () { location.reload(); }, 2500); }
+            };
+            var id = setInterval(tick, 1000); tick();
         }
 
-        if (timeLeft <= 0) {
-            clearInterval(bookingInterval);
-            startButton.disabled = true;
-            startResetPeriod('<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>', '<?php echo addslashes((string) ($machine['booking_reference'] ?? '')); ?>');
-        }
-    }, 1000);
-}
-
-function startWashingTimer(machineName, bookingReference) {
-    const startButton = document.getElementById('startWashing');
-    if (startButton) {
-        startButton.disabled = true;
-        startButton.style.display = 'none'; 
-    }
-
-    const formData = new URLSearchParams();
-    formData.append('action', 'start_washing');
-    formData.append('machine_name', machineName);
-    formData.append('booking_reference', bookingReference);
-
-    fetch('machine_status.php', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            window.location.reload(); 
-        } else {
-            alert('Could not start the wash: ' + (result.error || 'An error occurred'));
-            if (startButton) {
-                startButton.disabled = false;
-                startButton.style.display = 'block';
-            }
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred: ' + error.message);
-        if (startButton) {
-            startButton.disabled = false;
-            startButton.style.display = 'block';
-        }
-    });
-}
-
-function cancelBooking(bookingReference) {
-    if (!confirm('Cancel this booking and free the machine for someone else?')) {
-        return;
-    }
-    const formData = new URLSearchParams();
-    formData.append('action', 'cancel_booking');
-    formData.append('booking_reference', bookingReference);
-
-    fetch('machine_status.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formData
-    })
-    .then(response => response.json())
-    .then(result => {
-        if (result.success) {
-            window.location.href = 'dashboard.php';
-        } else {
-            alert('Could not cancel: ' + (result.error || 'An error occurred'));
-        }
-    })
-    .catch(error => alert('An error occurred: ' + error.message));
-}
-
-function startWashingCountdown() {
-    const endTime = <?php echo $machine['end_timestamp'] ?? 0; ?>;
-    const timerDisplay = document.getElementById('remainingTime');
-    if (!timerDisplay || endTime === 0) return;
-
-    const washingInterval = setInterval(() => {
-        const currentTime = Math.floor(Date.now() / 1000);
-        const timeLeft = Math.max(endTime - currentTime, 0);
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        
-        if (timeLeft > 0) {
-            const newText = `${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')} minutes`;
-            if (timerDisplay.textContent !== newText) {
-                timerDisplay.textContent = newText;
-            }
-        } else {
-            const newText = `00 : 00 minutes`;
-            if (timerDisplay.textContent !== newText) {
-                timerDisplay.textContent = newText;
-            }
-        }
-
-        if (timeLeft <= 0) {
-            clearInterval(washingInterval);
-            startResetPeriod('<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>', '<?php echo addslashes((string) ($machine['booking_reference'] ?? '')); ?>');
-        }
-    }, 1000);
-}
-
-function startResetPeriod(machineName, bookingReference) {
-    const timerDisplay = document.querySelector('.machine-timer');
-    let resetTimeLeft = RESET_WINDOW;
-
-    const resetInterval = setInterval(() => {
-        const minutes = Math.floor(resetTimeLeft / 60);
-        const seconds = resetTimeLeft % 60;
-        if (resetTimeLeft > 0) {
-            const newHtml = `
-                <p class="status-text">Resetting machine</p>
-                <p class="timer-text">Time left: ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}</p>
-            `;
-            if (timerDisplay.innerHTML !== newHtml) {
-                timerDisplay.innerHTML = newHtml;
-            }
-        } else {
-            const newHtml = `
-                <p class="status-text">Resetting machine</p>
-                <p class="timer-text">Time left: 00 : 00</p>
-            `;
-            if (timerDisplay.innerHTML !== newHtml) {
-                timerDisplay.innerHTML = newHtml;
-            }
-        }
-        resetTimeLeft--;
-
-        if (resetTimeLeft <= 0) {
-            clearInterval(resetInterval);
-            const formData = new URLSearchParams();
-            formData.append('action', 'handle_expired_booking');
-            formData.append('machine_name', machineName);
-            formData.append('booking_reference', bookingReference);
-
+        var ref = <?php echo json_encode((string) ($booking['booking_reference'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        var errorBox = document.getElementById('actionError');
+        function send(action, btn, busyText, onOk) {
+            var original = btn.innerHTML;
+            btn.disabled = true; btn.textContent = busyText;
             fetch('machine_status.php', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: formData
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ action: action, booking_reference: ref })
             })
-            .then(response => response.json())
-            .then(result => {
-                if (result.success) {
-                    
-                    window.location.reload();
-                }
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success) { onOk(); return; }
+                errorBox.textContent = res.error || 'Something went wrong.'; errorBox.hidden = false;
+                btn.disabled = false; btn.innerHTML = original;
             })
-            .catch(error => console.error('Error updating machine status:', error));
+            .catch(function () {
+                errorBox.textContent = 'Network error. Please try again.'; errorBox.hidden = false;
+                btn.disabled = false; btn.innerHTML = original;
+            });
         }
-    }, 1000);
-}
-
-function checkMachineStatus() {
-    const machineId = '<?php echo addslashes((string) ($machine['machine_name'] ?? '')); ?>';
-    fetch('machine_status.php', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: new URLSearchParams({
-            'action': 'get_status',
-            'machine_name': machineId
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        
-        const statusTextElement = document.querySelector('.status-text');
-        
-        if (statusTextElement && data.status) {
-            
-            if (statusTextElement.textContent !== data.status) {
-                
-                if (data.status === 'Available') {
-                    window.location.href = 'booking.php?machine=<?php echo urlencode((string) ($machine['machine_name'] ?? '')); ?>';
-                } else {
-                    
-                    window.location.reload();
-                }
-            }
+        var startBtn = document.getElementById('startBtn');
+        if (startBtn) {
+            startBtn.addEventListener('click', function () {
+                send('start_washing', startBtn, 'Starting…', function () { location.href = location.pathname + location.search.replace(/&?new=1/, ''); });
+            });
         }
-    })
-    .catch(error => console.error('Error:', error));
-}
-</script>
+        var cancelBtn = document.getElementById('cancelBtn');
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+                if (!confirm('Cancel this booking? The machine will be released for other customers.')) { return; }
+                send('cancel_booking', cancelBtn, 'Cancelling…', function () { location.href = 'dashboard.php'; });
+            });
+        }
+    })();
+    </script>
 </body>
 </html>
