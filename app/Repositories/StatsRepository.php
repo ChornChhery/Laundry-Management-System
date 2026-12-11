@@ -98,6 +98,137 @@ class StatsRepository
         ];
     }
 
+    /**
+     * Reports page data for one period: '7d', '30d', '90d' or '12m'.
+     * Revenue = completed / running machine washes + paid pickup orders.
+     */
+    public function report(string $period): array
+    {
+        $periods = ['7d' => 7, '30d' => 30, '90d' => 90, '12m' => 365];
+        $days = $periods[$period] ?? 30;
+        $monthly = $period === '12m';
+        $start = $monthly ? date('Y-m-01', strtotime('-11 months')) : date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
+        $prevStart = $monthly ? date('Y-m-01', strtotime('-23 months')) : date('Y-m-d', strtotime('-' . (2 * $days - 1) . ' days'));
+        $fmt = $monthly ? '%Y-%m' : '%Y-%m-%d';
+
+        // Empty buckets so days without sales still show on the chart.
+        $buckets = [];
+        if ($monthly) {
+            for ($i = 11; $i >= 0; $i--) {
+                $k = date('Y-m', strtotime(date('Y-m-01') . " -$i months"));
+                $buckets[$k] = ['label' => date('M Y', strtotime($k . '-01')), 'self' => 0.0, 'service' => 0.0, 'washes' => 0, 'orders' => 0];
+            }
+        } else {
+            for ($i = $days - 1; $i >= 0; $i--) {
+                $k = date('Y-m-d', strtotime("-$i days"));
+                $buckets[$k] = ['label' => date($days > 31 ? 'j M' : 'D j', strtotime($k)), 'self' => 0.0, 'service' => 0.0, 'washes' => 0, 'orders' => 0];
+            }
+        }
+
+        $q = function (string $sql, array $args = []): array {
+            $s = $this->db->prepare($sql);
+            $s->execute($args);
+            return $s->fetchAll();
+        };
+
+        foreach ($q(
+            "SELECT DATE_FORMAT(booking_date, '$fmt') k, COUNT(*) n, SUM(COALESCE(amount, 0)) s
+             FROM bookings WHERE booking_date >= ? AND usage_status IN ('Completed', 'In progress')
+             GROUP BY k", [$start]
+        ) as $r) {
+            if (isset($buckets[$r['k']])) { $buckets[$r['k']]['self'] = (float) $r['s']; $buckets[$r['k']]['washes'] = (int) $r['n']; }
+        }
+        foreach ($q(
+            "SELECT DATE_FORMAT(created_at, '$fmt') k, COUNT(*) n,
+                    SUM(CASE WHEN payment_status = 'paid' THEN price_estimate ELSE 0 END) s
+             FROM service_orders WHERE created_at >= ? AND order_status <> 'Cancelled'
+             GROUP BY k", [$start]
+        ) as $r) {
+            if (isset($buckets[$r['k']])) { $buckets[$r['k']]['service'] = (float) $r['s']; $buckets[$r['k']]['orders'] = (int) $r['n']; }
+        }
+
+        $sumRevenue = function (string $from, ?string $to) use ($q): float {
+            $toSql = $to ? ' AND %s < ?' : '';
+            $args = $to ? [$from, $to] : [$from];
+            $a = $q("SELECT COALESCE(SUM(amount), 0) s FROM bookings WHERE booking_date >= ?" . sprintf($toSql, 'booking_date') . " AND usage_status IN ('Completed', 'In progress')", $args);
+            $b = $q("SELECT COALESCE(SUM(price_estimate), 0) s FROM service_orders WHERE created_at >= ?" . sprintf($toSql, 'created_at') . " AND payment_status = 'paid'", $args);
+            return (float) $a[0]['s'] + (float) $b[0]['s'];
+        };
+
+        $revenue = $sumRevenue($start, null);
+        $prevRevenue = $sumRevenue($prevStart, $start);
+        $bookingTotals = $q(
+            "SELECT COUNT(*) total, SUM(usage_status = 'Incomplete') missed, SUM(usage_status IN ('Completed', 'In progress')) done
+             FROM bookings WHERE booking_date >= ?", [$start]
+        )[0];
+        $orderCount = (int) $q("SELECT COUNT(*) n FROM service_orders WHERE created_at >= ? AND order_status <> 'Cancelled'", [$start])[0]['n'];
+        $newCustomers = (int) $q("SELECT COUNT(*) n FROM users WHERE role <> 'admin' AND created_at >= ?", [$start])[0]['n'];
+        $paidCount = (int) $bookingTotals['done'] + (int) $q("SELECT COUNT(*) n FROM service_orders WHERE created_at >= ? AND payment_status = 'paid'", [$start])[0]['n'];
+
+        $byMachine = $q(
+            "SELECT w.machine_name, w.status, m.capacity, m.price_per_use,
+                    COUNT(b.id) washes,
+                    COALESCE(SUM(b.amount), 0) revenue,
+                    COALESCE(SUM(TIMESTAMPDIFF(MINUTE, b.start_time, LEAST(COALESCE(b.end_time, NOW()), NOW()))), 0) minutes
+             FROM washing_machines w
+             JOIN machine_types m ON m.serial_number = w.serial_number
+             LEFT JOIN bookings b ON b.machine_name = w.machine_name
+                  AND b.booking_date >= ? AND b.usage_status IN ('Completed', 'In progress')
+             WHERE w.status <> 'Removed'
+             GROUP BY w.machine_name, w.status, m.capacity, m.price_per_use
+             ORDER BY revenue DESC, w.machine_name", [$start]
+        );
+
+        $byService = $q(
+            "SELECT service_type, COUNT(*) orders, SUM(CASE WHEN payment_status = 'paid' THEN price_estimate ELSE 0 END) revenue,
+                    SUM(quantity_kg) kg
+             FROM service_orders WHERE created_at >= ? AND order_status <> 'Cancelled'
+             GROUP BY service_type ORDER BY orders DESC", [$start]
+        );
+
+        $hours = array_fill(0, 24, 0);
+        foreach ($q("SELECT HOUR(booking_date) h, COUNT(*) n FROM bookings WHERE booking_date >= ? AND usage_status <> 'Incomplete' GROUP BY h", [$start]) as $r) {
+            $hours[(int) $r['h']] += (int) $r['n'];
+        }
+        foreach ($q("SELECT HOUR(scheduled_at) h, COUNT(*) n FROM service_orders WHERE created_at >= ? AND order_status <> 'Cancelled' GROUP BY h", [$start]) as $r) {
+            $hours[(int) $r['h']] += (int) $r['n'];
+        }
+
+        $topCustomers = $q(
+            "SELECT u.username, u.full_name,
+                    (SELECT COUNT(*) FROM bookings b WHERE b.username = u.username AND b.booking_date >= ? AND b.usage_status IN ('Completed', 'In progress')) washes,
+                    (SELECT COUNT(*) FROM service_orders o WHERE o.username = u.username AND o.created_at >= ? AND o.order_status <> 'Cancelled') orders,
+                    (SELECT COALESCE(SUM(b.amount), 0) FROM bookings b WHERE b.username = u.username AND b.booking_date >= ? AND b.usage_status IN ('Completed', 'In progress'))
+                  + (SELECT COALESCE(SUM(o.price_estimate), 0) FROM service_orders o WHERE o.username = u.username AND o.created_at >= ? AND o.payment_status = 'paid') spent
+             FROM users u WHERE u.role <> 'admin'
+             HAVING washes > 0 OR orders > 0
+             ORDER BY spent DESC LIMIT 8", [$start, $start, $start, $start]
+        );
+
+        $spanDays = $monthly ? (int) ((time() - strtotime($start)) / 86400) + 1 : $days;
+
+        return [
+            'period'       => $period,
+            'start'        => $start,
+            'monthly'      => $monthly,
+            'spanDays'     => $spanDays,
+            'series'       => array_values($buckets),
+            'seriesKeys'   => array_keys($buckets),
+            'revenue'      => $revenue,
+            'prevRevenue'  => $prevRevenue,
+            'washes'       => (int) $bookingTotals['done'],
+            'missed'       => (int) $bookingTotals['missed'],
+            'bookingsAll'  => (int) $bookingTotals['total'],
+            'orders'       => $orderCount,
+            'avgTicket'    => $paidCount > 0 ? $revenue / $paidCount : 0,
+            'newCustomers' => $newCustomers,
+            'byMachine'    => $byMachine,
+            'byService'    => $byService,
+            'byHour'       => $hours,
+            'topCustomers' => $topCustomers,
+        ];
+    }
+
     public function dashboardSummary(): array
     {
         $revenue = $this->db->query(

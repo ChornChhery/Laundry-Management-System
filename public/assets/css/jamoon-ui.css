@@ -345,3 +345,20 @@ body .users-toolbar.users-toolbar > select { flex: 0 0 180px; width: 180px !impo
   #machineTable td, #machineTable th { padding: 10px 8px; }
   .ad-toolbar .ux-btn.ux-btn.ux-btn { width: 100%; }
 }
+
+/* Reports */
+.ad-kpis.ad-kpis-6 { grid-template-columns: repeat(6, 1fr); }
+.ad-chart { position: relative; height: 280px; }
+.ad-chart.is-square { height: 260px; }
+.ad-chart.is-short { height: 200px; }
+.ad-share { height: 8px; background: #f3f4f6; border-radius: 8px; overflow: hidden; margin-bottom: 2px; }
+.ad-share span { display: block; height: 100%; background: var(--accent); border-radius: 8px; }
+.ad-toolbar .ux-tabs { min-width: 0; }
+@media (max-width: 1300px) { .ad-kpis.ad-kpis-6 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 768px) {
+  .ad-kpis.ad-kpis-6 { grid-template-columns: repeat(2, 1fr); }
+  .ad-chart { height: 220px; }
+  .ad-toolbar > div { flex-wrap: wrap; }
+}
+.ux-tabs { flex-wrap: nowrap; }
+.ux-tabs.ux-tabs.ux-tabs button { min-width: 0; padding: 0 6px; white-space: nowrap; }

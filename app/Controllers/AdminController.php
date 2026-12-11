@@ -46,46 +46,36 @@ class AdminController
 
         (new BookingService())->expire();
 
-        $allUsers = (new UserRepository())->allRegular();
-        $machineStats = $stats->machineStats();
-        $dailyUsageStats = $stats->dailyUsageStats();
-        $monthlyRevenue = $stats->monthlyRevenue();
-        $userStats = $stats->userStats();
-        $overallStats = $stats->overallStats();
-
-        [$chartLabels, $bookingData, $revenueData] = $stats->chartSeries($dailyUsageStats);
-
-        $serviceOrders = new ServiceOrderRepository();
-        $serviceOrderSummary = $serviceOrders->adminSummary();
-        $recentServiceOrders = $serviceOrders->recentForAdmin(6);
-        $service = new ServiceOrderService();
-
-        foreach ($recentServiceOrders as &$order) {
-            $type = $service->serviceType((string) $order['service_type']);
-            $order['service_name'] = $type['name'] ?? (string) $order['service_type'];
-            $order['status_label'] = $service->statusLabel(
-                (string) $order['order_status'],
-                (string) $order['fulfillment_type']
-            );
-            $order['estimated_ready'] = $service->estimatedReady($order);
+        $period = (string) Request::get('period', '30d');
+        if (!in_array($period, ['7d', '30d', '90d', '12m'], true)) {
+            $period = '30d';
         }
-        unset($order);
+        $report = $stats->report($period);
+        $serviceTypes = array_column((new ServiceOrderService())->serviceTypes(), 'name', 'code');
 
-        $user = (new UserRepository())->findByUsername((string) Auth::username());
+        if (Request::get('export') === 'csv') {
+            $this->exportCsv($report);
+            return;
+        }
 
-        View::render('admin', compact(
-            'allUsers',
-            'machineStats',
-            'dailyUsageStats',
-            'monthlyRevenue',
-            'userStats',
-            'overallStats',
-            'chartLabels',
-            'bookingData',
-            'revenueData',
-            'serviceOrderSummary',
-            'recentServiceOrders',
-            'user'
-        ));
+        View::render('admin_reports', [
+            'user'         => (new UserRepository())->findByUsername((string) Auth::username()),
+            'report'       => $report,
+            'serviceTypes' => $serviceTypes,
+        ]);
+    }
+
+    private function exportCsv(array $report): void
+    {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="jamoon-report-' . $report['period'] . '-' . date('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // so Excel reads Thai/Khmer text correctly
+        fputcsv($out, [$report['monthly'] ? 'Month' : 'Date', 'Machine washes', 'Machine revenue (THB)', 'Pickup orders', 'Pickup revenue paid (THB)', 'Total revenue (THB)']);
+        foreach ($report['series'] as $i => $row) {
+            fputcsv($out, [$report['seriesKeys'][$i], $row['washes'], $row['self'], $row['orders'], $row['service'], $row['self'] + $row['service']]);
+        }
+        fclose($out);
+        exit;
     }
 }

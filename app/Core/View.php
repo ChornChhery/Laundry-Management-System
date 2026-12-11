@@ -66,7 +66,7 @@ class View
                 ['admin_machines.php', 'local_laundry_service', 'Machines', ['admin_machines']],
                 ['admin_orders.php', 'receipt_long', 'Orders', ['admin_orders']],
                 ['admin_users.php', 'group', 'Users', ['admin_users']],
-                ['admin.php', 'insights', 'Reports', ['admin']],
+                ['admin.php', 'insights', 'Reports', ['admin', 'admin_reports']],
             ]
             : [
                 ['dashboard.php', 'home', 'Home', ['dashboard']],

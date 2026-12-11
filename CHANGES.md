@@ -1,3 +1,16 @@
+# Changes in v5 (December 2026)
+
+## Admin Reports rebuilt (`admin.php`)
+- Period switch: 7 days, 30 days, 90 days, 12 months (monthly bars).
+- Six KPIs: revenue (with % change vs the previous period), machine washes, pickup orders,
+  average sale, no-show rate (bookings cancelled or never started), new customers.
+- Charts (Chart.js, served locally): revenue per day/month split into machine washes and
+  paid pickup orders; washes and orders over time; pickup orders by service; busiest hours.
+- Machine performance table (washes, hours used, revenue, share of revenue) and top customers.
+- **Export CSV** of the daily/monthly numbers (opens in Excel).
+- Machine delete buttons removed from Reports (use the Machines page).
+- The old reports view `app/Views/pages/admin.php` was removed.
+
 # Changes in v4 (December 2026)
 
 ## Customer pages rebuilt
